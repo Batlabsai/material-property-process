@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Niobia · GIL Anode Prediction Profiler</title>
+<title>Niobia · MI Anode Prediction Profiler</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -181,7 +181,7 @@ thead .grp th:not(.corner),thead .fac th:not(.corner){position:static}
 <div class="top">
 <div class="top-in">
  <div class="hrow">
-  <div class="brand"><span class="nb">Niobia</span><h1>GIL Anode Prediction Profiler</h1><span class="sub">artificial-graphite route · 50 lots</span></div>
+  <div class="brand"><span class="nb">Niobia</span><h1>MI Anode Prediction Profiler</h1><span class="sub">artificial-graphite route · 50 lots</span></div>
   <div class="controls">
    <label>Grade preset</label>
    <select id="preset"><option value="">&mdash; average lot &mdash;</option></select>
@@ -493,7 +493,7 @@ document.getElementById('skSolve').addEventListener('click',()=>{const mn=respMo
   const si=STEPS.findIndex(s=>s.params.indexOf(lev)>=0);if(si>=0){activeStep=si;buildFlow();buildStepGrid();}redrawAll();};});
 
 /* ---- footer ---- */
-document.getElementById('foot').innerHTML='Built from 50 simulated lots, shown as two linked panels. The lower <b>process panel</b> is the line you tune: each step\u2019s inline gauges are regressed on that step\u2019s equipment setpoints, and moving a setpoint cascades forward \u2014 gauge \u2192 final material \u2192 battery \u2014 so the upper battery panel and the predicted-output card stay in sync. The upper <b>battery panel</b> regresses each battery output \u2014 LLI, LAM, kinetics, and cycle life to 60% retention \u2014 on all eight final-material properties, so every column is a real relationship. Cycle life is set by long-term active-material loss, so it mirrors LAM (strong with BET and tap, flat elsewhere). Dragging a material axis there is a downstream <b>what-if</b>: it updates the battery for that material value but leaves the recipe untouched and is marked \u201cmanual\u201d until you move a setpoint, choose a preset, or clear it. Two kinds of \u00b1 appear. Inside a chart they belong to that one fit \u2014 the inner band is its 95% confidence interval, the outer dashed band its 95% prediction interval, and the dots are the 50 lots drawn as partial residuals (about 95% land inside the prediction band). In the card and the row readouts the \u00b1 is the <b>recipe-level</b> uncertainty propagated through the whole cascade (delta method, matched to Monte-Carlo within ~3%). Crushing is included honestly: a strong in-step effect on coarse size but little reach into the final material, because the mill classifier resets particle size. Data is representative \u2014 real directional physics with synthetic lot values \u2014 not GIL measured production data.';
+document.getElementById('foot').innerHTML='Built from 50 simulated lots, shown as two linked panels. The lower <b>process panel</b> is the line you tune: each step\u2019s inline gauges are regressed on that step\u2019s equipment setpoints, and moving a setpoint cascades forward \u2014 gauge \u2192 final material \u2192 battery \u2014 so the upper battery panel and the predicted-output card stay in sync. The upper <b>battery panel</b> regresses each battery output \u2014 LLI, LAM, kinetics, and cycle life to 60% retention \u2014 on all eight final-material properties, so every column is a real relationship. Cycle life is set by long-term active-material loss, so it mirrors LAM (strong with BET and tap, flat elsewhere). Dragging a material axis there is a downstream <b>what-if</b>: it updates the battery for that material value but leaves the recipe untouched and is marked \u201cmanual\u201d until you move a setpoint, choose a preset, or clear it. Two kinds of \u00b1 appear. Inside a chart they belong to that one fit \u2014 the inner band is its 95% confidence interval, the outer dashed band its 95% prediction interval, and the dots are the 50 lots drawn as partial residuals (about 95% land inside the prediction band). In the card and the row readouts the \u00b1 is the <b>recipe-level</b> uncertainty propagated through the whole cascade (delta method, matched to Monte-Carlo within ~3%). Crushing is included honestly: a strong in-step effect on coarse size but little reach into the final material, because the mill classifier resets particle size. Data is representative \u2014 real directional physics with synthetic lot values \u2014 not MI measured production data.';
 
 /* ---- init ---- */
 buildTopGrid();buildFlow();buildStepGrid();applyPreset('P1');ps.value='P1';fillLevers();updateClearBtn();

@@ -154,7 +154,7 @@ export default function App() {
 
       <footer className="mt-auto border-t border-slate-200 bg-slate-100 p-4 text-center text-xs text-slate-500 z-30 relative">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
-          <span>&copy; 2026 GRAPHITE INDIA LIMITED | RESEARCH & DEVELOPMENT FACILITY.</span>
+          <span>&copy; 2026 MATERIALS INC. | RESEARCH & DEVELOPMENT FACILITY.</span>
           <div className="flex gap-4">
             <span className="text-emerald-700 font-semibold flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-600" /> Mandya Anode Line Connected</span>
             <span className="text-slate-400 font-mono">REF_CODE: GI_S_MOD_09232</span>
