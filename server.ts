@@ -45,7 +45,7 @@ app.post("/api/gemini/chat", async (req, res) => {
     
     // Setup system instructions based on the application's domain context
     const systemInstruction = `You are BatLabs AI, a world-class battery material scientist and process intelligence engineer specializing in synthetic and spherical natural graphite anode manufacturing for lithium-ion batteries.
-You are assisting an engineer at a state-of-the-art facility for Graphite India.
+You are assisting an engineer at a state-of-the-art facility for Materials Inc.
 
 Context about the plant process:
 - Process stages:

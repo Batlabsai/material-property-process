@@ -38,7 +38,7 @@ export default function App() {
             </div>
             <div>
               <div className="flex items-center gap-2.5">
-                <h1 className="text-lg font-bold text-slate-950 uppercase tracking-tight">Graphite India</h1>
+                <h1 className="text-lg font-bold text-slate-950 uppercase tracking-tight">Materials Inc.</h1>
                 <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full uppercase border border-blue-100">Specification V4.2</span>
               </div>
               <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Material Showcase & Crystallographic Anode Process Intelligence</p>
@@ -96,7 +96,7 @@ export default function App() {
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
               <span className="text-[10px] font-bold text-blue-600 uppercase tracking-widest">Manufacturing & Metrology</span>
               <h2 className="text-xl font-bold text-slate-900 mt-1 mb-2">Interactive Plant Process & Metrology Canvas</h2>
-              <p className="text-xs text-slate-500 leading-relaxed">An active industrial process flow of the anode manufacturing line at Graphite India...</p>
+              <p className="text-xs text-slate-500 leading-relaxed">An active industrial process flow of the anode manufacturing line at Materials Inc....</p>
             </div>
             <PlantCanvas selectedNodeId={selectedNodeId} onSelectNode={setSelectedNodeId} onAskAIAboutNode={handleAskAIAboutNode} />
           </div>

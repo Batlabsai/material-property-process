@@ -18,7 +18,7 @@ export default function AIQueryPanel({
     {
       id: "welcome",
       role: "assistant",
-      message: "Welcome to BatLabs Process & Material Intelligence. I am your AI engineering assistant, connected directly to Graphite India's plant instrumentation and laboratory database. Ask me about process optimizations, troubleshooting sizing anomalies, d002 spacing crystal metrics, or forecasting active material cycle-life decay.",
+      message: "Welcome to BatLabs Process & Material Intelligence. I am your AI engineering assistant, connected directly to Materials Inc.'s plant instrumentation and laboratory database. Ask me about process optimizations, troubleshooting sizing anomalies, d002 spacing crystal metrics, or forecasting active material cycle-life decay.",
       timestamp: new Date()
     }
   ]);
