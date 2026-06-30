@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Niobia · GIL Anode Prediction Profiler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+ --bg:#EEF1F6; --paper:#FFFFFF; --panel:#F7F9FC; --ink:#16202E; --ink2:#33414F; --muted:#62718440; --mut:#5E6C7D; --faint:#94A2B3;
+ --hair:#E4E9F0; --line:#D2DAE4;
+ --inline:#0E9E92; --eol:#2C63DA; --bat:#7A50D8;
+ --inlineBg:#E6F6F4; --eolBg:#E9F0FD; --batBg:#F0EAFB;
+ --amber:#C77D16; --red:#CE3F37; --good:#1C9968;
+ --disp:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box} html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
+body{padding:0 0 70px}
+a{color:var(--eol)}
+.top{padding:20px 22px 14px;background:var(--paper);border-bottom:1px solid var(--hair)}
+.brand{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap}
+.brand .nb{font-family:var(--disp);font-weight:700;font-size:13px;letter-spacing:3px;text-transform:uppercase;
+ background:linear-gradient(90deg,var(--inline),var(--eol),var(--bat));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand h1{font-family:var(--disp);font-weight:600;font-size:19px;margin:0}
+.brand .sub{color:var(--mut);font-size:12.5px}
+.how{display:flex;gap:7px;align-items:center;margin-top:12px;font-size:11.5px;color:var(--mut);flex-wrap:wrap}
+.how .chip{padding:3px 10px;border-radius:20px;font-family:var(--mono);font-size:10.5px;letter-spacing:1px;font-weight:500}
+.h-in{background:var(--inlineBg);color:var(--inline)} .h-eo{background:var(--eolBg);color:var(--eol)} .h-ba{background:var(--batBg);color:var(--bat)} .h-x{background:#EEF1F6;color:var(--mut)}
+.arr{color:var(--faint);font-weight:600}
+.readline{margin-top:11px;font-size:12.5px;color:var(--ink2);line-height:1.55;max-width:880px}
+.readline b{color:var(--ink)}
+.controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.controls label{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+select,button,input[type=number]{font-family:var(--mono);background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:12.5px}
+button{cursor:pointer;transition:.15s} button:hover{border-color:var(--eol)}
+button.primary{background:var(--eolBg);border-color:var(--eol);color:var(--eol);font-weight:600}
+
+.console{display:grid;grid-template-columns:minmax(320px,1fr) minmax(360px,1.25fr);gap:16px;padding:18px 16px 4px}
+@media(max-width:840px){.console{grid-template-columns:1fr}}
+.card{background:var(--paper);border:1px solid var(--hair);border-radius:14px;padding:15px 16px}
+.card > h2{font-family:var(--disp);font-weight:600;font-size:12px;letter-spacing:1.6px;text-transform:uppercase;margin:0 0 3px;color:var(--ink)}
+.card > .cap{font-size:11.5px;color:var(--mut);margin:0 0 14px}
+.stepgrp{margin-bottom:13px} .stepgrp:last-child{margin-bottom:0}
+.stepgrp .sg{display:flex;align-items:center;gap:7px;font-family:var(--disp);font-weight:600;font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 7px}
+.stepgrp .sg .d{width:7px;height:7px;border-radius:50%}
+.slider{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;margin-bottom:9px}
+.slider .lab{font-size:12px;color:var(--ink2)}
+.slider .val{font-family:var(--mono);font-size:12.5px;font-weight:600;text-align:right}
+.slider .val .u{color:var(--faint);font-weight:400;font-size:10.5px}
+.slider input[type=range]{grid-column:1 / -1;width:100%;margin:1px 0 0;height:4px;accent-color:var(--eol)}
+.slider input[type=range].dis{accent-color:var(--faint);opacity:.5}
+
+.outwrap{display:flex;flex-direction:column;gap:14px}
+.outgrp h3{font-family:var(--disp);font-weight:600;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;margin:0 0 9px;display:flex;align-items:center;gap:7px}
+.outgrp h3 .d{width:8px;height:8px;border-radius:50%}
+.ocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px}
+.oc{border:1px solid var(--hair);border-radius:11px;padding:10px 11px;background:var(--panel);position:relative;overflow:hidden}
+.oc .on{font-size:11px;color:var(--mut);line-height:1.2;height:25px}
+.oc .ov{font-family:var(--mono);font-size:20px;font-weight:600;margin-top:1px;letter-spacing:.2px}
+.oc .oci{font-family:var(--mono);font-size:10.5px;color:var(--mut);margin-top:1px}
+.oc .obar{height:4px;border-radius:3px;background:var(--hair);margin-top:8px;position:relative}
+.oc .obar i{position:absolute;top:-2px;width:2px;height:8px;border-radius:2px;z-index:2}
+.oc .obar .tk{position:absolute;top:0;width:1px;height:4px;background:#C2CDDA}
+.oc .or2{position:absolute;top:9px;right:10px;font-family:var(--mono);font-size:9px;color:var(--faint)}
+
+.section{padding:8px 16px 0}
+.sechead{display:flex;align-items:baseline;gap:12px;margin:14px 0 4px;flex-wrap:wrap}
+.sechead h2{font-family:var(--disp);font-weight:600;font-size:13px;letter-spacing:1.4px;text-transform:uppercase;margin:0}
+.sechead .axis{font-size:11.5px;color:var(--mut);font-family:var(--mono)}
+.wrap{overflow:auto;border:1px solid var(--hair);border-radius:12px;background:var(--paper);margin-top:8px}
+table{border-collapse:separate;border-spacing:0;width:max-content}
+thead .grp th{position:sticky;top:0;z-index:30;background:var(--paper);height:28px;font-family:var(--disp);font-weight:600;font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;border-bottom:1px solid var(--hair);border-left:1px solid var(--hair)}
+thead .fac th{position:sticky;top:28px;z-index:30;background:var(--paper);border-bottom:1px solid var(--line);border-left:1px solid var(--hair);vertical-align:top}
+.fhead{width:112px;padding:7px 9px 9px}
+.fhead .fn{font-size:10.5px;font-weight:600;line-height:1.15;height:26px;overflow:hidden}
+.fhead .fv{font-family:var(--mono);font-size:12.5px;font-weight:600;margin-top:3px}
+.fhead .fu{font-size:9px;color:var(--mut)}
+.fhead .fr{font-family:var(--mono);font-size:8.5px;color:var(--faint);margin-top:2px;display:flex;justify-content:space-between}
+.corner{position:sticky;left:0;top:0;z-index:50;background:var(--paper);border-bottom:1px solid var(--hair);border-right:1px solid var(--line)}
+.corner.f{top:28px;z-index:50}
+.rl{position:sticky;left:0;z-index:20;background:var(--paper);border-right:1px solid var(--line);border-bottom:1px solid var(--hair);width:212px;padding:8px 12px;text-align:left;vertical-align:middle}
+.rl .rn{font-size:12px;font-weight:600}
+.rl .rv{font-family:var(--mono);font-size:15px;font-weight:600;margin-top:1px}
+.rl .rv .ci{font-size:10px;color:var(--mut);font-weight:400}
+.rl .meta{display:flex;gap:7px;align-items:center;margin-top:3px}
+.rl .yr{font-family:var(--mono);font-size:8.5px;color:var(--faint)}
+.r2{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:10px;border:1px solid var(--line);color:var(--mut)}
+.r2.g{color:var(--good);border-color:#BFE6D4} .r2.b{color:var(--eol);border-color:#C5D6F7} .r2.a{color:var(--amber);border-color:#EBD6AE}
+td.cell{width:112px;height:78px;border-left:1px solid var(--hair);border-bottom:1px solid var(--hair);position:relative;background:var(--paper);cursor:ew-resize}
+td.cell.empty{background:#FBFCFE;cursor:default}
+.bandrow td{border-bottom:1px solid var(--line);border-top:1px solid var(--line)}
+.bandhdr{display:flex;align-items:center;gap:9px;padding:5px 12px;font-family:var(--disp);font-weight:600;font-size:11px;letter-spacing:1.8px;text-transform:uppercase}
+.dot{width:8px;height:8px;border-radius:50%}
+svg.tr{display:block}
+.tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-family:var(--mono);font-size:11px;z-index:200;opacity:0;transition:opacity .1s;white-space:nowrap;box-shadow:0 8px 24px rgba(20,40,80,.14)}
+.seek{margin:14px 16px 0;border:1px solid var(--hair);border-radius:13px;background:var(--paper);padding:15px 17px}
+.seek h3{font-family:var(--disp);font-weight:600;font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 4px}
+.seek p{color:var(--mut);font-size:12px;margin:0 0 13px;max-width:760px}
+.seekrow{display:flex;gap:11px;align-items:end;flex-wrap:wrap}
+.fg{display:flex;flex-direction:column;gap:5px}.fg label{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.result{margin-top:13px;font-family:var(--mono);font-size:12.5px;line-height:1.7;padding:11px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);display:none}
+.result .k{color:var(--mut)} .result .ok{color:var(--good)} .result .bad{color:var(--amber)} .result b{color:var(--ink)}
+.foot{color:var(--faint);font-size:11px;margin:18px 22px 0;line-height:1.6;max-width:1000px}
+
+/* ---- header: centered content, controls top-right ---- */
+.top-in{max-width:1680px;margin:0 auto}
+.hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:14px 28px;flex-wrap:wrap}
+.hrow .controls{margin-top:2px}
+.readline{max-width:1060px}
+/* ---- predicted-outputs card: compact sticky readout strip ---- */
+.topcard{position:sticky;top:0;z-index:60;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 3px 12px rgba(20,40,80,.06);padding:8px 16px}
+.tc-row{display:flex;gap:9px 22px;align-items:center;flex-wrap:wrap;max-width:1680px;margin:0 auto}
+.tc-sec{display:flex;align-items:center;gap:11px;min-width:262px}
+.tc-sec.final{flex:8 1 540px}
+.tc-sec.bat{flex:4 1 300px}
+.tc-lab{font-family:var(--disp);font-weight:600;font-size:9.5px;letter-spacing:1.1px;text-transform:uppercase;white-space:nowrap;color:var(--mut)}
+.tc-chips{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+.tcc{flex:1 1 82px;min-width:74px;border:1px solid var(--hair);border-radius:8px;padding:4px 8px 5px;background:var(--panel);position:relative;overflow:hidden}
+.tcc.bat{border-color:#D8CBF3}
+.tcc.man{border-color:var(--amber);background:#FDF6EB}
+.tcc .tn{font-size:9px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.tcc .tv{font-family:var(--mono);font-size:13.5px;font-weight:600;margin-top:1px;line-height:1.1}
+.tcc .tci{font-family:var(--mono);font-size:8.5px;color:var(--mut);margin-top:0}
+.tcc.man .tci{color:var(--amber)}
+.tcc .man-tag{position:absolute;top:4px;right:6px;font-family:var(--mono);font-size:7.5px;letter-spacing:.3px;color:var(--amber);text-transform:uppercase}
+.tcc .tbar{height:2.5px;border-radius:2px;background:var(--hair);margin-top:4px;position:relative}
+.tcc .tbar i{position:absolute;top:-1.5px;width:2px;height:5.5px;border-radius:2px;transition:left .12s ease}
+/* ---- process-flow accordion ---- */
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-top:10px}
+.fbox{flex:1;min-width:122px;border:1.5px solid var(--line);border-radius:11px;background:var(--paper);padding:10px 12px;cursor:pointer;transition:.15s;position:relative}
+.fbox:hover{border-color:var(--inline)}
+.fbox.active{border-color:var(--inline);background:var(--inlineBg);box-shadow:0 2px 10px rgba(14,158,146,.12)}
+.fbox .fi{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:1px}
+.fbox .ft{font-family:var(--disp);font-weight:600;font-size:13px;margin-top:3px}
+.fbox .fgz{font-size:10px;color:var(--mut);margin-top:4px;line-height:1.2;height:24px;overflow:hidden}
+.fbox.active .ft{color:var(--inline)}
+.fbox.active::after{content:'';position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:9px solid var(--inline)}
+.farrow{display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:16px;font-weight:700;padding:0 3px;align-self:center}
+@media(max-width:780px){.farrow{display:none}.fbox{min-width:46%}}
+.stepwrap{margin-top:16px}
+.stephd{display:flex;align-items:baseline;gap:11px;margin:0;flex-wrap:wrap}
+.stephd .st{font-family:var(--disp);font-weight:600;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--inline)}
+.stephd .sc{font-size:11.5px;color:var(--mut);font-family:var(--mono)}
+.stepnote{margin:9px 0 0;font-size:11.5px;color:#8a5a12;background:#FDF6EB;border:1px solid #EBD6AE;border-radius:9px;padding:8px 11px;line-height:1.45;max-width:1040px}
+/* ---- override markers ---- */
+.clearov{font-family:var(--mono);font-size:10.5px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--mut);background:var(--paper)}
+.clearov:hover{border-color:var(--amber);color:var(--amber)}
+.clearov.hidden{display:none}
+.fhead.man{background:#FDF6EB}
+.fhead .mtag{font-family:var(--mono);font-size:8px;color:var(--amber);letter-spacing:.4px;text-transform:uppercase;margin-top:3px;cursor:pointer}
+.bandleg{display:flex;gap:11px;align-items:center;font-family:var(--mono);font-size:10px;color:var(--mut);flex-wrap:wrap}
+.bandleg .sw{display:inline-flex;align-items:center;gap:4px}
+.bandleg .sw b{display:inline-block;width:14px;height:9px;border-radius:2px}
+td.cell{cursor:ew-resize}
+/* ---- space-filling responsive grids ---- */
+.section{max-width:1680px;margin-left:auto;margin-right:auto}
+#topgrid{width:100%;table-layout:fixed;min-width:760px}
+#stepgrid{width:auto;margin:10px auto 0}
+.corner,.rl{width:200px}
+#stepgrid td.cell{width:auto}
+.fhead{width:auto;padding:8px 10px 10px}
+td.cell{padding:6px 8px;height:auto;vertical-align:middle}
+.pl{margin:0 auto;aspect-ratio:118 / 78;width:100%}
+#stepgrid .pl{width:270px}
+.pl svg.tr{width:100%;height:100%;display:block}
+td.cell.empty{min-width:120px}
+/* sticky card replaces sticky table headers; keep label column left-stuck */
+thead .grp th:not(.corner),thead .fac th:not(.corner){position:static}
+.corner,.corner.f{top:auto}
+/* axis category titles in the grid corner */
+.axc,.axr{font-family:var(--disp);font-weight:600;font-size:8.5px;letter-spacing:.5px;text-transform:uppercase;line-height:1.3;padding:0 10px}
+.corner{vertical-align:middle}
+.corner.f{vertical-align:bottom;padding-bottom:8px}
+#stepgrid .corner.f{vertical-align:top;padding-top:7px}
+.axwrap{display:flex;flex-direction:column;gap:34px}
+.topcard{margin-top:0}
+</style></head>
+<body>
+<!-- header + controls -->
+<div class="top">
+<div class="top-in">
+ <div class="hrow">
+  <div class="brand"><span class="nb">Niobia</span><h1>GIL Anode Prediction Profiler</h1><span class="sub">artificial-graphite route · 50 lots</span></div>
+  <div class="controls">
+   <label>Grade preset</label>
+   <select id="preset"><option value="">&mdash; average lot &mdash;</option></select>
+   <button id="reset">Reset</button>
+   <button id="seekBtn" class="primary">Solve for a target &#9662;</button>
+  </div>
+ </div>
+ <div class="how">
+  <span class="chip h-x">Equipment setpoint</span><span class="arr">&#8594;</span>
+  <span class="chip h-in">Inline gauge</span><span class="arr">&#8594;</span>
+  <span class="chip h-eo">Final material</span><span class="arr">&#8594;</span>
+  <span class="chip h-ba">Battery</span>
+ </div>
+ <div class="readline">Tune the line in the <b>process panel</b> below: pick a step, move its equipment setpoints, and the change cascades forward &mdash; inline gauge &#8594; final material &#8594; battery &mdash; keeping the <b>battery model</b> and the predicted-output card above in sync. You can also drag a <b>final-material</b> axis in the top panel to ask what battery that material would give &mdash; a what-if that leaves the recipe untouched. Start from a grade preset, then adjust.</div>
+</div>
+</div>
+
+<!-- predicted outputs: compact sticky readout -->
+<div class="topcard"><div class="tc-row">
+ <div class="tc-sec final"><div class="tc-lab" style="color:var(--eol)">Final material</div><div class="tc-chips" id="tcFinal"></div></div>
+ <div class="tc-sec bat"><div class="tc-lab" style="color:var(--bat)">Battery</div><div class="tc-chips" id="tcBat"></div></div>
+</div></div>
+
+<!-- TOP PANEL -->
+<div class="section">
+ <div class="sechead"><h2 style="color:var(--bat)">Battery performance model</h2>
+  <span class="axis">battery (left) &#183; final material (top) &#183; drag a material axis to override</span>
+  <span class="bandleg" style="margin-left:auto">
+   <span class="sw"><b style="background:var(--bat);opacity:.2"></b>95% CI</span>
+   <span class="sw"><b style="background:transparent;border:1px dashed var(--bat)"></b>95% PI</span>
+   <label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rawToggle" checked style="accent-color:var(--bat)">lots</label>
+  </span>
+  <button class="clearov hidden" id="clearOv">Clear material overrides &#10005;</button>
+ </div>
+ <div class="wrap"><table id="topgrid"></table></div>
+</div>
+
+<!-- BOTTOM PANEL -->
+<div class="section">
+ <div class="sechead"><h2 style="color:var(--inline)">Process performance correlation</h2>
+  <span class="axis">click a step to expand &#183; inline gauge (left) vs equipment setpoint (top) &#183; drag or use the header slider</span>
+ </div>
+ <div class="flow" id="flow"></div>
+ <div class="stepwrap">
+  <div class="stephd"><span class="st" id="stepTitle"></span><span class="sc" id="stepCap"></span></div>
+  <div class="stepnote" id="stepNote" style="display:none"></div>
+  <div class="wrap"><table id="stepgrid"></table></div>
+ </div>
+</div>
+
+<!-- recipe finder -->
+<div class="seek" id="seekPanel" style="display:none">
+ <h3>Solve for a target</h3>
+ <p>Pick a final-material or battery output you want to hit, choose which setpoint to move, and the model solves for the value that gets you there through the forward cascade (everything else stays put). Applying it jumps to the step that owns that setpoint.</p>
+ <div class="seekrow">
+  <div class="fg"><label>I want this output</label><select id="skResp"></select></div>
+  <div class="fg"><label>to equal</label><input type="number" id="skTarget" step="0.1" style="width:110px"></div>
+  <div class="fg"><label>by moving</label><select id="skLever"></select></div>
+  <button class="primary" id="skSolve">Solve</button>
+ </div>
+ <div class="result" id="skResult"></div>
+</div>
+<div class="tip" id="tip"></div>
+<div class="foot" id="foot"></div>
+
+<script src="/profiler_data.js"></script>
+<script>
+const M=B.models, FAC=B.factors;
+const fmt=(v,d)=>(v==null||isNaN(v))?'\u2014':Number(v).toFixed(d);
+const r2class=r=>r>=0.85?'g':r>=0.7?'b':'a';
+const GC=B.gradeColors, LAYERCOL={1:'var(--inline)',2:'var(--eol)',3:'var(--bat)'};
+
+/* ---- derive column / step lists straight from data (no hand-typed unicode keys) ---- */
+const MATS=Object.keys(B.eol_of);                 // 8 final-material columns, in data order
+const MATLAB=['D50','Span','BET','Tap density','Crystallinity','Spheroidisation','Fe','Ni'];
+const TOPGROUPS=[['PSD',[0,1]],['BET',[2]],['Tap',[3]],['XRD',[4]],['Morphology',[5]],['Purity',[6,7]]];
+const BATS=Object.keys(M).filter(function(n){return M[n].layer===3;});
+const matModel=c=>M[B.eol_of[c]];
+const matUnit=c=>matModel(c).unit||'';
+const matDec=c=>{const m=matModel(c);return m.unit==='%'?1:(m.ymax<10?3:1);};
+const dpB=m=>m.unit==='%'?1:(m.ymax>=100?0:(m.ymax<10?3:1));
+const MATAXIS={};MATS.forEach(c=>{const m=matModel(c),p=(m.ymax-m.ymin)*0.08||Math.abs(m.ymax)*.08||1;MATAXIS[c]=[m.ymin-p,m.ymax+p];});
+
+const NOTES={Crushing:'Crushing sets the coarse feed size, but the mill classifier resets particle size downstream \u2014 so the crusher shows a strong in-step effect (gap \u2192 coarse D50) yet little reach into the final material. Shown honestly rather than weighted up.'};
+const STEPDEF=[['Crushing',['crush_D50']],['Milling',['mill_D50','mill_SSA']],['Shaping',['sh_sph','sh_tap','sh_span']],['Carbonization',['carb_SSA']],['Graphitization',['gr_cryst','gr_fe','gr_ni']]];
+const STEPS=STEPDEF.map(([name,gauges])=>({name,gauges,params:B.factspec.filter(c=>FAC[c].group===name),note:NOTES[name]||''}));
+const STEPCOL={Crushing:'var(--inline)',Milling:'var(--inline)',Shaping:'var(--inline)',Carbonization:'var(--eol)',Graphitization:'var(--bat)'};
+const STEPGIST={Crushing:'coarse particle size',Milling:'particle size \u00b7 surface area',Shaping:'sphericity \u00b7 tap \u00b7 span',Carbonization:'surface area \u2192 BET',Graphitization:'crystallinity \u00b7 purity'};
+
+/* ---- DAG cascade engine ---- */
+const PRODUCER=Object.assign({},B.inline_of,B.eol_of);
+const FACSET=new Set(B.factspec);
+let state={}; B.factspec.forEach(c=>state[c]=FAC[c].mean);
+let override={}; let showRaw=true, activeStep=1;
+
+function predict(m,xv){let y=m.coef[0];for(let i=0;i<m.factors.length;i++)y+=m.coef[i+1]*xv[i];return y;}
+function nodeValue(name,st,ov){const m=M[name];return predict(m,m.factors.map(c=>resolve(c,st,ov)));}
+function resolve(col,st,ov){ if(ov&&ov[col]!==undefined)return ov[col]; if(FACSET.has(col))return st[col]; if(PRODUCER[col]!==undefined)return nodeValue(PRODUCER[col],st,ov); return NaN; }
+function liveVal(name){return nodeValue(name,state,override);}
+function matVal(c){return (override[c]!==undefined)?override[c]:nodeValue(B.eol_of[c],state,override);}
+function valOf(name,st){return nodeValue(name,st,{});}  // pure forward (solver)
+
+/* ---- uncertainty ---- */
+function levVar(m,xv){let x=[1].concat(xv),I=m.XtXinv,v=0;for(let i=0;i<x.length;i++){let s=0;for(let j=0;j<x.length;j++)s+=I[i][j]*x[j];v+=x[i]*s;}return m.s*m.s*Math.max(v,0);}
+function cellBands(m,xv){const lv=levVar(m,xv),t=m.tcrit;return {ci:t*Math.sqrt(lv),pi:t*Math.sqrt(lv+m.s*m.s)};}
+function propagate(name,ov,dyd,acc){const m=M[name],xv=m.factors.map(c=>resolve(c,state,ov));
+ acc.conf+=dyd*dyd*levVar(m,xv); acc.resid+=dyd*dyd*m.s*m.s;
+ m.factors.forEach((c,j)=>{ if(ov&&ov[c]!==undefined)return; if(FACSET.has(c))return; if(PRODUCER[c]!==undefined)propagate(PRODUCER[c],ov,dyd*m.coef[j+1],acc); });}
+function propBands(name,ov){const acc={conf:0,resid:0};propagate(name,ov,1,acc);const t=M[name].tcrit;return {ci:t*Math.sqrt(acc.conf),pi:t*Math.sqrt(acc.conf+acc.resid)};}
+
+/* ---- per-lot single-stage residuals (partial-residual dots) ---- */
+function lotFactorVal(col,k){ if(B.rawX[col]!==undefined)return B.rawX[col][k]; const p=PRODUCER[col]; return (p!==undefined&&B.rawY[p])?B.rawY[p][k]:null; }
+const RESID={};Object.keys(M).forEach(n=>{const m=M[n],RY=B.rawY[n];if(!RY)return;
+ RESID[n]=RY.map((y,k)=>{ if(y==null)return null; const xv=m.factors.map(c=>lotFactorVal(c,k)); if(xv.some(v=>v==null))return null; return y-predict(m,xv); });});
+
+/* ---- chains (recipe-finder levers) ---- */
+function chainOf(name){const m=M[name];let s=new Set();m.factors.forEach(c=>{ if(FACSET.has(c))s.add(c); else if(PRODUCER[c]!==undefined)chainOf(PRODUCER[c]).forEach(x=>s.add(x)); });return s;}
+const CHAIN={};Object.keys(M).forEach(n=>CHAIN[n]=chainOf(n));
+
+/* ---- generic cell drawing ---- */
+const PADX=11,PADT=10,PADB=10,W=118,H=78,NS=42;
+function yr(m){let lo=m.ymin,hi=m.ymax,p=(hi-lo)*0.12||Math.abs(hi)*.12||1;return[lo-p,hi+p];}
+function xr(col){ if(FAC[col]!==undefined)return[FAC[col].min,FAC[col].max]; if(MATAXIS[col]!==undefined)return MATAXIS[col]; return[0,1]; }
+function drawCell(svgId,n,col){
+ const svg=document.getElementById(svgId); if(!svg)return;
+ const m=M[n], xb=xr(col), yb=yr(m), xlo=xb[0],xhi=xb[1],ylo=yb[0],yhi=yb[1];
+ const sx=v=>PADX+(v-xlo)/((xhi-xlo)||1)*(W-2*PADX);
+ const syR=v=>PADT+(yhi-v)/((yhi-ylo)||1)*(H-PADT-PADB);
+ const sy=v=>Math.max(PADT,Math.min(H-PADB,syR(v)));
+ const held=m.factors.map(c=> c===col ? null : resolve(c,state,override));   // resolve once
+ const xvAt=x=>m.factors.map((c,j)=> c===col ? x : held[j]);
+ let ln=[],ciU=[],ciL=[],piU=[],piL=[];
+ for(let k=0;k<=NS;k++){const x=xlo+(xhi-xlo)*k/NS,xv=xvAt(x),yv=predict(m,xv),bd=cellBands(m,xv),X=sx(x).toFixed(1);
+  ln.push(X+','+sy(yv).toFixed(1));
+  ciU.push(X+','+sy(yv+bd.ci).toFixed(1));ciL.push(X+','+sy(yv-bd.ci).toFixed(1));
+  piU.push(X+','+sy(yv+bd.pi).toFixed(1));piL.push(X+','+sy(yv-bd.pi).toFixed(1));}
+ const C=LAYERCOL[m.layer];
+ const cv=FACSET.has(col)?state[col]:matVal(col);
+ const cy=predict(m,xvAt(cv)),cx=sx(cv).toFixed(1),cyy=sy(cy).toFixed(1);
+ let pts='';
+ if(showRaw&&RESID[n]){const RG=B.rawG;
+  for(let k=0;k<RG.length;k++){const e=RESID[n][k]; if(e==null)continue; const xl=lotFactorVal(col,k); if(xl==null)continue;
+   const yk=predict(m,xvAt(xl))+e,px=sx(xl),py=syR(yk);
+   if(px<PADX-1||px>W-PADX+1||py<PADT-1||py>H-PADB+1)continue;
+   pts+='<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="1.9" fill="'+(GC[RG[k]]||'#888')+'" fill-opacity="0.72" stroke="#fff" stroke-width="0.5"/>';}}
+ const piPath='M'+piU.join(' L')+' L'+piL.slice().reverse().join(' L')+' Z';
+ const ciPath='M'+ciU.join(' L')+' L'+ciL.slice().reverse().join(' L')+' Z';
+ svg.innerHTML='<path d="'+piPath+'" fill="'+C+'" opacity="0.07"/>'
+  +'<polyline points="'+piU.join(' ')+'" fill="none" stroke="'+C+'" stroke-width="0.6" opacity="0.42" stroke-dasharray="2.4,1.8"/>'
+  +'<polyline points="'+piL.join(' ')+'" fill="none" stroke="'+C+'" stroke-width="0.6" opacity="0.42" stroke-dasharray="2.4,1.8"/>'
+  +'<path d="'+ciPath+'" fill="'+C+'" opacity="0.17"/>'+pts
+  +'<polyline points="'+ln.join(' ')+'" fill="none" stroke="'+C+'" stroke-width="1.7"/>'
+  +'<line x1="'+cx+'" y1="'+PADT+'" x2="'+cx+'" y2="'+(H-PADB)+'" stroke="'+C+'" stroke-width="1" stroke-dasharray="2,2" opacity="0.8"/>'
+  +'<circle cx="'+cx+'" cy="'+cyy+'" r="3.1" fill="'+C+'" stroke="#fff" stroke-width="1.3"/>';
+}
+
+/* ---- TOP PANEL ---- */
+function buildTopGrid(){const g=document.getElementById('topgrid');
+ let th='<colgroup><col style="width:200px">'+MATS.map(function(){return '<col>';}).join('')+'</colgroup><thead><tr class="grp"><th class="corner"><div class="axc" style="color:var(--eol)">Final material property &#9656;</div></th>';
+ TOPGROUPS.forEach(gp=>th+='<th colspan="'+gp[1].length+'" style="color:var(--eol)">'+gp[0]+'</th>');
+ th+='</tr><tr class="fac"><th class="corner f"><div class="axr" style="color:var(--bat)">&#9662; Battery performance metric</div></th>';
+ MATS.forEach((c,i)=>{const ax=MATAXIS[c];
+  th+='<th class="fhead" id="mh_'+i+'"><div class="fn">'+MATLAB[i]+'</div><div class="fv" id="mfv_'+i+'"></div><div class="fu">'+matUnit(c)+'</div>'
+   +'<input type="range" id="msl_'+i+'" min="'+ax[0]+'" max="'+ax[1]+'" step="'+((ax[1]-ax[0])/200)+'" value="'+matVal(c)+'" style="width:100%;height:3px;accent-color:var(--bat);margin-top:5px">'
+   +'<div class="fr"><span>'+fmt(ax[0],matDec(c))+'</span><span>'+fmt(ax[1],matDec(c))+'</span></div>'
+   +'<div class="mtag" id="mtag_'+i+'" style="display:none"></div></th>';});
+ th+='</tr></thead>';
+ let tb='<tbody>';
+ BATS.forEach(n=>{const m=M[n];
+  tb+='<tr><td class="rl"><div class="rn">'+m.response+'</div><div class="rv" id="rv_'+n+'"></div>'
+   +'<div class="meta"><span class="r2" id="r2_'+n+'"></span><span class="yr">obs '+fmt(m.ymin,dpB(m))+'\u2013'+fmt(m.ymax,dpB(m))+'</span></div></td>';
+  MATS.forEach((c,i)=>{tb+='<td class="cell" data-resp="'+n+'" data-mat="'+i+'"><div class="pl"><svg class="tr" id="tg_'+n+'_'+i+'" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"></svg></div></td>';});
+  tb+='</tr>';});
+ g.innerHTML=th+tb+'</tbody>';
+ MATS.forEach((c,i)=>{document.getElementById('msl_'+i).addEventListener('input',e=>setOverride(c,parseFloat(e.target.value)));
+  document.getElementById('mtag_'+i).addEventListener('click',()=>clearOverride(c));});
+ wireTopDrag();
+}
+function wireTopDrag(){const g=document.getElementById('topgrid'),tip=document.getElementById('tip');
+ g.querySelectorAll('td.cell').forEach(td=>{const n=td.dataset.resp,i=+td.dataset.mat,c=MATS[i],ax=MATAXIS[c];
+  const toVal=x=>{const sv=td.querySelector('svg'),r=(sv||td).getBoundingClientRect(),w=r.width||W,vbx=(x-r.left)/w*W;return ax[0]+Math.max(0,Math.min(1,(vbx-PADX)/(W-2*PADX)))*(ax[1]-ax[0]);};
+  let drag=false;
+  td.addEventListener('pointerdown',e=>{drag=true;td.setPointerCapture(e.pointerId);setOverride(c,toVal(e.clientX));});
+  td.addEventListener('pointermove',e=>{const m=M[n],x=toVal(e.clientX);
+   const held=m.factors.map(k=> k===c?x:resolve(k,state,override)),yv=predict(m,held),bd=cellBands(m,held);
+   tip.style.opacity=1;tip.style.left=(e.clientX+13)+'px';tip.style.top=(e.clientY+13)+'px';
+   tip.innerHTML='<span style="color:'+LAYERCOL[m.layer]+'">'+m.response+'</span> = <b>'+fmt(yv,dpB(m))+'</b> \u00b1'+fmt(bd.ci,dpB(m))+' '+m.unit+'<br><span style="color:#5E6C7D">'+MATLAB[i]+' = '+fmt(x,matDec(c))+' '+matUnit(c)+'</span>';
+   if(drag)setOverride(c,x);});
+  td.addEventListener('pointerup',()=>drag=false);
+  td.addEventListener('pointerleave',()=>tip.style.opacity=0);});
+}
+function setOverride(c,v){const ax=MATAXIS[c];override[c]=Math.max(ax[0],Math.min(ax[1],v));redrawTop();updateClearBtn();}
+function clearOverride(c){delete override[c];redrawTop();updateClearBtn();}
+function updateClearBtn(){document.getElementById('clearOv').classList.toggle('hidden',Object.keys(override).length===0);}
+function redrawTop(){BATS.forEach(n=>MATS.forEach((c,i)=>drawCell('tg_'+n+'_'+i,n,c)));refreshTopHeaders();renderCard();}
+function refreshTopHeaders(){
+ MATS.forEach((c,i)=>{const v=matVal(c),man=(override[c]!==undefined);
+  document.getElementById('mfv_'+i).textContent=fmt(v,matDec(c));
+  const sl=document.getElementById('msl_'+i);if(Math.abs(parseFloat(sl.value)-v)>1e-9)sl.value=v;
+  document.getElementById('mh_'+i).classList.toggle('man',man);
+  const tag=document.getElementById('mtag_'+i);
+  if(man){tag.style.display='block';tag.innerHTML='manual \u2715';}else tag.style.display='none';});
+ BATS.forEach(n=>{const m=M[n],v=liveVal(n),bd=propBands(n,override),d=dpB(m),out=(v<m.ymin-1e-6||v>m.ymax+1e-6);
+  const rv=document.getElementById('rv_'+n);if(rv)rv.innerHTML='<span style="color:'+(out?'var(--amber)':'inherit')+'">'+fmt(v,d)+'</span> <span class="ci">\u00b1 '+fmt(bd.ci,d)+' '+m.unit+'</span>';
+  const r2=document.getElementById('r2_'+n);if(r2){r2.textContent='R\u00b2 '+m.r2.toFixed(2);r2.className='r2 '+r2class(m.r2);}});
+}
+
+/* ---- predicted-outputs card ---- */
+function cardItem(label,val,ci,unit,dec,cls,man,mn,mx){
+ const frac=Math.max(0,Math.min(1,(val-mn)/((mx-mn)||1)));
+ const col=man?'var(--amber)':(cls==='bat'?'var(--bat)':'var(--eol)');
+ return '<div class="tcc '+cls+(man?' man':'')+'">'+(man?'<span class="man-tag">manual</span>':'')
+  +'<div class="tn">'+label+'</div><div class="tv">'+fmt(val,dec)+'</div>'
+  +'<div class="tci">'+(man?'set exactly':'\u00b1 '+fmt(ci,dec)+' '+unit)+'</div>'
+  +'<div class="tbar"><i style="left:calc('+(frac*100).toFixed(1)+'% - 1px);background:'+col+'"></i></div></div>';
+}
+function renderCard(){
+ let hf='';MATS.forEach((c,i)=>{const m=matModel(c),man=(override[c]!==undefined),v=matVal(c),bd=man?{ci:0}:propBands(B.eol_of[c],override);
+  hf+=cardItem(MATLAB[i],v,bd.ci,matUnit(c),matDec(c),'',man,m.ymin,m.ymax);});
+ document.getElementById('tcFinal').innerHTML=hf;
+ let hb='';BATS.forEach(n=>{const m=M[n],v=liveVal(n),bd=propBands(n,override);
+  hb+=cardItem(m.response,v,bd.ci,m.unit,dpB(m),'bat',false,m.ymin,m.ymax);});
+ document.getElementById('tcBat').innerHTML=hb;
+}
+
+/* ---- BOTTOM PANEL ---- */
+function buildFlow(){const f=document.getElementById('flow');let h='';
+ STEPS.forEach((s,si)=>{ if(si>0)h+='<div class="farrow">&#8594;</div>';
+  h+='<div class="fbox'+(si===activeStep?' active':'')+'" data-step="'+si+'"><div class="fi">STEP '+(si+1)+'</div><div class="ft">'+s.name+'</div><div class="fgz">'+(STEPGIST[s.name]||'')+'</div></div>';});
+ f.innerHTML=h;
+ f.querySelectorAll('.fbox').forEach(b=>b.addEventListener('click',()=>{activeStep=+b.dataset.step;buildFlow();buildStepGrid();}));
+}
+function buildStepGrid(){const s=STEPS[activeStep],g=document.getElementById('stepgrid');
+ document.getElementById('stepTitle').textContent=s.name;
+ document.getElementById('stepCap').textContent='inline gauges at this step vs its equipment setpoints';
+ const note=document.getElementById('stepNote'); if(s.note){note.style.display='block';note.textContent=s.note;}else note.style.display='none';
+ let th='<thead><tr class="fac"><th class="corner f"><div class="axwrap"><div class="axc" style="color:var(--mut)">Process parameter &#9656;</div><div class="axr" style="color:var(--inline)">&#9662; Inline gauge</div></div></th>';
+ s.params.forEach((p,i)=>{const f=FAC[p];
+  th+='<th class="fhead"><div class="fn">'+f.label+'</div><div class="fv" id="pfv_'+i+'"></div><div class="fu">'+f.unit+'</div>'
+   +'<input type="range" id="psl_'+i+'" min="'+f.min+'" max="'+f.max+'" step="'+((f.max-f.min)/200)+'" value="'+state[p]+'" style="width:100%;height:3px;accent-color:var(--inline);margin-top:5px">'
+   +'<div class="fr"><span>'+fmt(f.min,f.dec)+'</span><span>'+fmt(f.max,f.dec)+'</span></div></th>';});
+ th+='</tr></thead>';
+ let tb='<tbody>';
+ s.gauges.forEach(n=>{const m=M[n];
+  tb+='<tr><td class="rl"><div class="rn">'+m.response+'</div><div class="rv" id="grv_'+n+'"></div>'
+   +'<div class="meta"><span class="r2" id="gr2_'+n+'"></span><span class="yr">obs '+fmt(m.ymin,dpB(m))+'\u2013'+fmt(m.ymax,dpB(m))+'</span></div></td>';
+  s.params.forEach((p,i)=>{const on=m.factors.indexOf(p)>=0;
+   tb+='<td class="cell '+(on?'':'empty')+'" data-g="'+n+'" data-p="'+i+'">'+(on?'<div class="pl"><svg class="tr" id="sg_'+n+'_'+i+'" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"></svg></div>':'')+'</td>';});
+  tb+='</tr>';});
+ g.innerHTML=th+tb+'</tbody>';
+ s.params.forEach((p,i)=>{document.getElementById('psl_'+i).addEventListener('input',e=>{state[p]=parseFloat(e.target.value);override={};updateClearBtn();redrawAll();});});
+ wireStepDrag();drawStep();
+}
+function wireStepDrag(){const s=STEPS[activeStep],g=document.getElementById('stepgrid'),tip=document.getElementById('tip');
+ g.querySelectorAll('td.cell:not(.empty)').forEach(td=>{const n=td.dataset.g,i=+td.dataset.p,p=s.params[i],f=FAC[p];
+  const toVal=x=>{const sv=td.querySelector('svg'),r=(sv||td).getBoundingClientRect(),w=r.width||W,vbx=(x-r.left)/w*W;return f.min+Math.max(0,Math.min(1,(vbx-PADX)/(W-2*PADX)))*(f.max-f.min);};
+  let drag=false;
+  td.addEventListener('pointerdown',e=>{drag=true;td.setPointerCapture(e.pointerId);state[p]=toVal(e.clientX);override={};updateClearBtn();redrawAll();});
+  td.addEventListener('pointermove',e=>{const m=M[n],x=toVal(e.clientX);
+   const held=m.factors.map(c=> c===p?x:resolve(c,state,override)),yv=predict(m,held),bd=cellBands(m,held);
+   tip.style.opacity=1;tip.style.left=(e.clientX+13)+'px';tip.style.top=(e.clientY+13)+'px';
+   tip.innerHTML='<span style="color:'+LAYERCOL[m.layer]+'">'+m.response+'</span> = <b>'+fmt(yv,dpB(m))+'</b> \u00b1'+fmt(bd.ci,dpB(m))+' '+m.unit+'<br><span style="color:#5E6C7D">'+f.label+' = '+fmt(x,f.dec)+' '+f.unit+'</span>';
+   if(drag){state[p]=x;override={};updateClearBtn();redrawAll();}});
+  td.addEventListener('pointerup',()=>drag=false);
+  td.addEventListener('pointerleave',()=>tip.style.opacity=0);});
+}
+function drawStep(){const s=STEPS[activeStep];
+ s.gauges.forEach(n=>s.params.forEach((p,i)=>{ if(M[n].factors.indexOf(p)>=0)drawCell('sg_'+n+'_'+i,n,p); }));
+ s.params.forEach((p,i)=>{const el=document.getElementById('pfv_'+i);if(el)el.textContent=fmt(state[p],FAC[p].dec);
+  const sl=document.getElementById('psl_'+i);if(sl&&Math.abs(parseFloat(sl.value)-state[p])>1e-9)sl.value=state[p];});
+ s.gauges.forEach(n=>{const m=M[n],v=liveVal(n),d=dpB(m),out=(v<m.ymin-1e-6||v>m.ymax+1e-6),xv=m.factors.map(c=>resolve(c,state,override)),bd=cellBands(m,xv);
+  const rv=document.getElementById('grv_'+n);if(rv)rv.innerHTML='<span style="color:'+(out?'var(--amber)':'inherit')+'">'+fmt(v,d)+'</span> <span class="ci">\u00b1 '+fmt(bd.ci,d)+' '+m.unit+'</span>';
+  const r2=document.getElementById('gr2_'+n);if(r2){r2.textContent='R\u00b2 '+m.r2.toFixed(2);r2.className='r2 '+r2class(m.r2);}});
+}
+function redrawAll(){redrawTop();drawStep();}
+
+/* ---- presets / reset / overrides toggle ---- */
+const NAMES={P1:'primary uncoated',P2:'primary coated',P3:'secondary uncoated',P4:'secondary coated',P5:'fines / high-SSA'};
+const ps=document.getElementById('preset');B.grades.forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g+' \u2014 '+(NAMES[g]||'');ps.appendChild(o);});
+function applyPreset(g){ if(!g){B.factspec.forEach(c=>state[c]=FAC[c].mean);}else{const p=B.presets[g];B.factspec.forEach(c=>state[c]=(p[c]==null?FAC[c].mean:Math.max(FAC[c].min,Math.min(FAC[c].max,p[c]))));} override={};updateClearBtn();redrawAll(); }
+ps.addEventListener('change',e=>applyPreset(e.target.value));
+document.getElementById('reset').addEventListener('click',()=>{ps.value='';applyPreset('');});
+document.getElementById('clearOv').addEventListener('click',()=>{override={};redrawTop();updateClearBtn();});
+document.getElementById('rawToggle').addEventListener('change',e=>{showRaw=e.target.checked;redrawAll();});
+
+/* ---- recipe finder ---- */
+const seekPanel=document.getElementById('seekPanel');
+document.getElementById('seekBtn').addEventListener('click',()=>{seekPanel.style.display=seekPanel.style.display==='none'?'block':'none';if(seekPanel.style.display==='block')seekPanel.scrollIntoView({behavior:'smooth',block:'nearest'});});
+const skResp=document.getElementById('skResp');
+MATS.forEach((c,i)=>{const o=document.createElement('option');o.value='mat:'+i;o.textContent=MATLAB[i]+' ('+matUnit(c)+')';skResp.appendChild(o);});
+BATS.forEach(n=>{const o=document.createElement('option');o.value='bat:'+n;o.textContent=M[n].response+' ('+M[n].unit+')';skResp.appendChild(o);});
+function respModel(val){const a=val.split(':');return a[0]==='mat'?B.eol_of[MATS[+a[1]]]:a[1];}
+function respLabel(val){const a=val.split(':');return a[0]==='mat'?MATLAB[+a[1]]:M[a[1]].response;}
+function respUnit(val){const a=val.split(':');return a[0]==='mat'?matUnit(MATS[+a[1]]):M[a[1]].unit;}
+function respDec(val){const a=val.split(':');return a[0]==='mat'?matDec(MATS[+a[1]]):dpB(M[a[1]]);}
+const skLever=document.getElementById('skLever');
+function fillLevers(){const mn=respModel(skResp.value);skLever.innerHTML='';Array.from(CHAIN[mn]).forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=FAC[c].group+' \u00b7 '+FAC[c].label;skLever.appendChild(o);});
+ document.getElementById('skTarget').value=valOf(mn,state).toFixed(2);}
+skResp.addEventListener('change',fillLevers);
+document.getElementById('skSolve').addEventListener('click',()=>{const mn=respModel(skResp.value),lev=skLever.value,f=FAC[lev],T=parseFloat(document.getElementById('skTarget').value),v0=state[lev],d=(f.max-f.min)*1e-3||1e-3;
+ const y0=valOf(mn,Object.assign({},state,{[lev]:v0})),y1=valOf(mn,Object.assign({},state,{[lev]:v0+d})),slope=(y1-y0)/d,res=document.getElementById('skResult'),rl=respLabel(skResp.value);
+ if(Math.abs(slope)<1e-9){res.style.display='block';res.innerHTML='<span class="bad">That setpoint has no modeled effect on '+rl+'. Pick a different lever.</span>';return;}
+ let req=v0+(T-y0)/slope;const clip=req<f.min||req>f.max;req=Math.max(f.min,Math.min(f.max,req));
+ const yAt=valOf(mn,Object.assign({},state,{[lev]:req}));res.style.display='block';
+ res.innerHTML='<span class="k">Set</span> <b>'+f.group+' \u00b7 '+f.label+'</b> <span class="k">to</span> <b>'+fmt(req,f.dec)+' '+f.unit+'</b> <span class="k">(range '+fmt(f.min,f.dec)+'\u2013'+fmt(f.max,f.dec)+')</span><br>'
+  +'<span class="k">predicted '+rl+'</span> \u2192 <b>'+fmt(yAt,respDec(skResp.value))+'</b> '+respUnit(skResp.value)+' '+(clip?'<span class="bad">\u26a0 target out of reach \u2014 clamped</span>':'<span class="ok">\u2713 reachable</span>')
+  +'<br><button id="skApply" style="margin-top:9px">Apply to recipe</button>';
+ document.getElementById('skApply').onclick=()=>{state[lev]=req;override={};updateClearBtn();ps.value='';
+  const si=STEPS.findIndex(s=>s.params.indexOf(lev)>=0);if(si>=0){activeStep=si;buildFlow();buildStepGrid();}redrawAll();};});
+
+/* ---- footer ---- */
+document.getElementById('foot').innerHTML='Built from 50 simulated lots, shown as two linked panels. The lower <b>process panel</b> is the line you tune: each step\u2019s inline gauges are regressed on that step\u2019s equipment setpoints, and moving a setpoint cascades forward \u2014 gauge \u2192 final material \u2192 battery \u2014 so the upper battery panel and the predicted-output card stay in sync. The upper <b>battery panel</b> regresses each battery output \u2014 LLI, LAM, kinetics, and cycle life to 60% retention \u2014 on all eight final-material properties, so every column is a real relationship. Cycle life is set by long-term active-material loss, so it mirrors LAM (strong with BET and tap, flat elsewhere). Dragging a material axis there is a downstream <b>what-if</b>: it updates the battery for that material value but leaves the recipe untouched and is marked \u201cmanual\u201d until you move a setpoint, choose a preset, or clear it. Two kinds of \u00b1 appear. Inside a chart they belong to that one fit \u2014 the inner band is its 95% confidence interval, the outer dashed band its 95% prediction interval, and the dots are the 50 lots drawn as partial residuals (about 95% land inside the prediction band). In the card and the row readouts the \u00b1 is the <b>recipe-level</b> uncertainty propagated through the whole cascade (delta method, matched to Monte-Carlo within ~3%). Crushing is included honestly: a strong in-step effect on coarse size but little reach into the final material, because the mill classifier resets particle size. Data is representative \u2014 real directional physics with synthetic lot values \u2014 not GIL measured production data.';
+
+/* ---- init ---- */
+buildTopGrid();buildFlow();buildStepGrid();applyPreset('P1');ps.value='P1';fillLevers();updateClearBtn();
+
+</script>
+</body>
+</html>

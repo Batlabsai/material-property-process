@@ -1,0 +1,6 @@
+{
+  "name": "Graphite India Showcase",
+  "description": "Interactive process map and material specifications dashboard for Graphite India anode active material production, featuring mobile-optimized views, cycle life analytics, and an AI engineering assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
