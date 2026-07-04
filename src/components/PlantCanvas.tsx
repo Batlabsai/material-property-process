@@ -1,22 +1,24 @@
 import React, { useState, useEffect, useRef } from "react";
 import { 
-  Package, Hammer, Wind, RotateCw, Flame, Zap, 
-  CheckSquare, Microscope, Box, Notebook, Plug, 
+  Package, Hammer, Wind, RotateCw, Flame, Zap, Magnet,
+  CheckSquare, Microscope, Box, Notebook, Plug,
   Sparkles, Layers, Activity, Plus, Trash2, X, Link, Unlink, Download, ChevronRight
 } from "lucide-react";
 import { CanvasNode, CanvasEquipment } from "../types";
-import { 
-  INITIAL_CANVAS_NODES, 
-  INITIAL_CANVAS_SPINE, 
-  INITIAL_CANVAS_QCS,
-  createEquipment,
-  COLORS
-} from "../data";
+import {
+  CATHODE_CANVAS_NODES as INITIAL_CANVAS_NODES,
+  CATHODE_CANVAS_SPINE as INITIAL_CANVAS_SPINE,
+  CATHODE_CANVAS_QCS as INITIAL_CANVAS_QCS,
+} from "../data_cathode";
+import { createEquipment, COLORS } from "../data";
+import { datasetToCanvas } from "../lib/datasetToCanvas";
+import type { DatasetInput } from "../lib/fitModels";
 
 interface PlantCanvasProps {
   selectedNodeId: string;
   onSelectNode: (id: string) => void;
   onAskAIAboutNode: (nodeName: string, context: string) => void;
+  dataset?: DatasetInput | null;
 }
 
 const IconMap: { [key: string]: React.ComponentType<any> } = {
@@ -39,7 +41,8 @@ const IconMap: { [key: string]: React.ComponentType<any> } = {
   "ti-battery-charging": Activity,
   "Activity": Activity,
   "ti-microscope": Microscope,
-  "Microscope": Microscope
+  "Microscope": Microscope,
+  "Magnet": Magnet
 };
 
 const SOURCES = [
@@ -52,7 +55,8 @@ const SOURCES = [
 export default function PlantCanvas({
   selectedNodeId: externalSelectedId,
   onSelectNode: onExternalSelect,
-  onAskAIAboutNode
+  onAskAIAboutNode,
+  dataset
 }: PlantCanvasProps) {
   const [nodes, setNodes] = useState<{ [id: string]: CanvasNode }>(INITIAL_CANVAS_NODES);
   const [spine, setSpine] = useState<string[]>(INITIAL_CANVAS_SPINE);
@@ -97,11 +101,28 @@ export default function PlantCanvas({
     onExternalSelect(id);
   };
 
+  // Derive the canvas from the active dataset so it mirrors the profiler's process exactly.
+  const applyDataset = (ds: DatasetInput) => {
+    const d = datasetToCanvas(ds);
+    setNodes(d.nodes);
+    setSpine(d.spine);
+    setQcs(d.qcs);
+    setSelectedId((prev) => (d.nodes[prev] ? prev : d.firstId));
+  };
+  useEffect(() => {
+    if (dataset && dataset.schema && dataset.schema.length) applyDataset(dataset);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataset]);
+
   const resetToDemo = () => {
-    setNodes(JSON.parse(JSON.stringify(INITIAL_CANVAS_NODES)));
-    setSpine([...INITIAL_CANVAS_SPINE]);
-    setQcs([...INITIAL_CANVAS_QCS]);
-    setSelectedId("p3");
+    if (dataset && dataset.schema && dataset.schema.length) {
+      applyDataset(dataset);
+    } else {
+      setNodes(JSON.parse(JSON.stringify(INITIAL_CANVAS_NODES)));
+      setSpine([...INITIAL_CANVAS_SPINE]);
+      setQcs([...INITIAL_CANVAS_QCS]);
+      setSelectedId(INITIAL_CANVAS_SPINE[0] || "");
+    }
     setPanelOpen(true);
     setAddMenuOpen(false);
   };
