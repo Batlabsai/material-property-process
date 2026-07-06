@@ -1,0 +1,18 @@
+# One-click free hosting on Render (https://render.com).
+# In Render: New +  →  Blueprint  →  connect this GitHub repo  →  it reads this file
+#            →  add your GEMINI_API_KEY when prompted  →  Deploy.
+# You get a public https URL to send to your customer. Runs the FULL app
+# (predictive engine + plant canvas + Excel upload + the AI chat).
+services:
+  - type: web
+    name: materials-showcase
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GEMINI_API_KEY
+        sync: false   # paste your Gemini key in the Render dashboard (kept secret)

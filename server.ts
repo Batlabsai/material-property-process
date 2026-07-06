@@ -7,7 +7,8 @@ import { GoogleGenAI } from "@google/genai";
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
+// Hosts (Cloud Run, Render, Fly, Railway, …) inject the port to bind. Fall back to 3000 locally.
+const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json());
 
