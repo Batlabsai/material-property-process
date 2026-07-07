@@ -79,9 +79,9 @@ export default function DataStudio({ dataset, example, onDataset }: DataStudioPr
   const isUpload = fit && fit.source !== "example" && fit.source !== "dataset";
 
   return (
-    <div className="w-full">
+    <div className="w-full h-full min-h-0 flex flex-col">
       {/* controls */}
-      <div className="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/60">
+      <div className="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/60 shrink-0">
         <div
           className={`rounded-xl border-2 border-dashed transition-colors ${dragging ? "border-blue-500 bg-blue-50/50" : "border-slate-300 bg-white"} p-4 flex flex-col sm:flex-row sm:items-center gap-3`}
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -138,14 +138,13 @@ export default function DataStudio({ dataset, example, onDataset }: DataStudioPr
         )}
       </div>
 
-      {/* the profiler */}
-      <div className="bg-white">
+      {/* the profiler — fills the remaining height; the iframe is the ONLY scroll container */}
+      <div className="bg-white flex-1 min-h-0 flex">
         <iframe
           ref={iframeRef}
           src="/profiler_app.html"
           onLoad={sendToProfiler}
-          className="w-full border-none block"
-          style={{ minHeight: 980 }}
+          className="w-full h-full border-none block"
           title="Prediction Profiler"
         />
       </div>

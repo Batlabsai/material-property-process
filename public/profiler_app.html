@@ -16,7 +16,7 @@
  --disp:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
 }
 *{box-sizing:border-box} html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
-body{padding:0 0 70px}
+body{padding:0 0 132px} /* clearance for the fixed live-outputs dock */
 a{color:var(--eol)}
 .top{padding:20px 22px 14px;background:var(--paper);border-bottom:1px solid var(--hair)}
 .brand{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap}
@@ -64,8 +64,8 @@ button.primary{background:var(--eolBg);border-color:var(--eol);color:var(--eol);
 .oc .obar .tk{position:absolute;top:0;width:1px;height:4px;background:#C2CDDA}
 .oc .or2{position:absolute;top:9px;right:10px;font-family:var(--mono);font-size:9px;color:var(--faint)}
 
-.section{padding:8px 16px 0}
-.sechead{display:flex;align-items:baseline;gap:12px;margin:14px 0 4px;flex-wrap:wrap}
+.section{padding:4px 14px 0}
+.sechead{display:flex;align-items:baseline;gap:12px;margin:8px 0 3px;flex-wrap:wrap}
 .sechead h2{font-family:var(--disp);font-weight:600;font-size:13px;letter-spacing:1.4px;text-transform:uppercase;margin:0}
 .sechead .axis{font-size:11.5px;color:var(--mut);font-family:var(--mono)}
 .wrap{overflow:auto;border:1px solid var(--hair);border-radius:12px;background:var(--paper);margin-top:8px}
@@ -108,26 +108,38 @@ svg.tr{display:block}
 .hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:14px 28px;flex-wrap:wrap}
 .hrow .controls{margin-top:2px}
 .readline{max-width:1060px}
-/* ---- predicted-outputs card: compact sticky readout strip ---- */
-.topcard{position:sticky;top:0;z-index:60;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 3px 12px rgba(20,40,80,.06);padding:8px 16px}
-.tc-row{display:flex;gap:9px 22px;align-items:center;flex-wrap:wrap;max-width:1680px;margin:0 auto}
-.tc-sec{display:flex;align-items:center;gap:11px;min-width:262px}
-.tc-sec.final{flex:8 1 540px}
-.tc-sec.bat{flex:4 1 300px}
-.tc-lab{font-family:var(--disp);font-weight:600;font-size:9.5px;letter-spacing:1.1px;text-transform:uppercase;white-space:nowrap;color:var(--mut)}
-.tc-chips{display:flex;gap:6px;flex:1;flex-wrap:wrap}
-.tcc{flex:1 1 82px;min-width:74px;border:1px solid var(--hair);border-radius:8px;padding:4px 8px 5px;background:var(--panel);position:relative;overflow:hidden}
-.tcc.bat{border-color:#D8CBF3}
-.tcc.man{border-color:var(--amber);background:#FDF6EB}
-.tcc .tn{font-size:9px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
-.tcc .tv{font-family:var(--mono);font-size:13.5px;font-weight:600;margin-top:1px;line-height:1.1}
-.tcc .tci{font-family:var(--mono);font-size:8.5px;color:var(--mut);margin-top:0}
-.tcc.man .tci{color:var(--amber)}
-.tcc .man-tag{position:absolute;top:4px;right:6px;font-family:var(--mono);font-size:7.5px;letter-spacing:.3px;color:var(--amber);text-transform:uppercase}
-.tcc .tbar{height:2.5px;border-radius:2px;background:var(--hair);margin-top:4px;position:relative}
-.tcc .tbar i{position:absolute;top:-1.5px;width:2px;height:5.5px;border-radius:2px;transition:left .12s ease}
+/* ---- live-outputs dock: always-visible predicted final-material + battery cards ---- *
+ * ONE css grid holds every card in exactly one equal track — no card flex-grows or spans, so
+ * every card renders identical width/height; a full-width divider separates the two groups.  */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:100;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(20,40,80,.08);padding:7px 14px 8px}
+/* two stacked grids share the SAME column template + width, so every card — material or
+   battery — resolves to one identical track; the divider is a thin element between them */
+.dock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));grid-auto-rows:46px;gap:6px;max-width:1680px;margin:0 auto}
+.dock-div{display:flex;align-items:center;gap:9px;margin:4px auto 5px;max-width:1680px}
+.dock-div .rule{flex:1;height:1px;background:var(--hair)}
+.dock-div .eb{font-family:var(--disp);font-weight:600;font-size:8px;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);white-space:nowrap}
+.dcard{border:1px solid var(--hair);border-radius:9px;padding:5px 8px 6px;background:var(--panel);position:relative;overflow:hidden;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center}
+.dcard.bat{border-color:#D8CBF3}
+.dcard.man{border-color:var(--amber);background:#FDF6EB}
+.dcard.clk{cursor:pointer}
+.dcard.clk:hover{border-color:var(--bat);box-shadow:0 2px 8px rgba(122,80,216,.12)}
+.dcard .dcl{font-size:9px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;padding-right:26px}
+.dcard .dcv{font-family:var(--mono);font-size:14px;font-weight:600;margin-top:1px;line-height:1.1;font-variant-numeric:tabular-nums}
+.dcard .dcci{font-family:var(--mono);font-size:8.5px;color:var(--mut);margin-top:0}
+.dcard.man .dcci{color:var(--amber)}
+.dcard .dcbar{height:2.5px;border-radius:2px;background:var(--hair);margin-top:4px;position:relative}
+.dcard .dcbar i{position:absolute;top:-1.5px;width:2px;height:5.5px;border-radius:2px;transition:left .12s ease}
+.dbadge{position:absolute;top:4px;right:6px;font-family:var(--mono);font-size:8px;font-weight:600;padding:0 3px;border-radius:5px;line-height:1.5;letter-spacing:.2px}
+.dbadge.up{color:var(--good);background:#E7F4EE}
+.dbadge.dn{color:var(--red);background:#FBEBEA}
+.dbadge.man{color:var(--amber);background:#FBF1DF;font-weight:500}
+@keyframes dpulse{0%{box-shadow:0 0 0 0 rgba(122,80,216,.30)}100%{box-shadow:0 0 0 6px rgba(122,80,216,0)}}
+.dcard.pulse{animation:dpulse .5s ease-out}
+.rl.rowflash{animation:rlflash 1.1s ease-out}
+@keyframes rlflash{0%,40%{background:var(--batBg)}100%{background:var(--paper)}}
+@media(prefers-reduced-motion:reduce){.dcard.pulse{animation:none}.rl.rowflash{animation:none}}
 /* ---- process-flow accordion ---- */
-.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-top:10px}
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-top:6px}
 .fbox{flex:1;min-width:122px;border:1.5px solid var(--line);border-radius:11px;background:var(--paper);padding:10px 12px;cursor:pointer;transition:.15s;position:relative}
 .fbox:hover{border-color:var(--inline)}
 .fbox.active{border-color:var(--inline);background:var(--inlineBg);box-shadow:0 2px 10px rgba(14,158,146,.12)}
@@ -138,7 +150,7 @@ svg.tr{display:block}
 .fbox.active::after{content:'';position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:9px solid var(--inline)}
 .farrow{display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:16px;font-weight:700;padding:0 3px;align-self:center}
 @media(max-width:780px){.farrow{display:none}.fbox{min-width:46%}}
-.stepwrap{margin-top:16px}
+.stepwrap{margin-top:8px}
 .stephd{display:flex;align-items:baseline;gap:11px;margin:0;flex-wrap:wrap}
 .stephd .st{font-family:var(--disp);font-weight:600;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--inline)}
 .stephd .sc{font-size:11.5px;color:var(--mut);font-family:var(--mono)}
@@ -156,15 +168,16 @@ td.cell{cursor:ew-resize}
 /* ---- space-filling responsive grids ---- */
 .section{max-width:1680px;margin-left:auto;margin-right:auto}
 #topgrid{width:100%;table-layout:fixed;min-width:760px}
-#stepgrid{width:auto;margin:10px auto 0}
-.corner,.rl{width:200px}
-#stepgrid td.cell{width:auto}
-.fhead{width:auto;padding:8px 10px 10px}
-td.cell{padding:6px 8px;height:auto;vertical-align:middle}
-.pl{margin:0 auto;aspect-ratio:118 / 78;width:100%}
-#stepgrid .pl{width:270px}
+/* step grid fills its width (fixed layout); JS sets a min-width so columns never drop below
+   ~148px — with <=7 data columns everything fits, more columns get a single visible h-scroll */
+#stepgrid{table-layout:fixed;width:100%;margin:8px auto 0}
+.corner,.rl{width:190px}
+.fhead{width:auto;padding:7px 9px 9px}
+td.cell{padding:5px 7px;height:auto;vertical-align:middle}
+.pl{margin:0 auto;width:100%;height:96px}   /* cap plot height (svg stretches via preserveAspectRatio=none) */
 .pl svg.tr{width:100%;height:100%;display:block}
-td.cell.empty{min-width:120px}
+td.cell.empty{min-width:120px;text-align:center}
+td.cell.empty::after{content:'\2014';color:#C2CDDA;font-size:13px}
 /* sticky card replaces sticky table headers; keep label column left-stuck */
 thead .grp th:not(.corner),thead .fac th:not(.corner){position:static}
 .corner,.corner.f{top:auto}
@@ -174,7 +187,6 @@ thead .grp th:not(.corner),thead .fac th:not(.corner){position:static}
 .corner.f{vertical-align:bottom;padding-bottom:8px}
 #stepgrid .corner.f{vertical-align:top;padding-top:7px}
 .axwrap{display:flex;flex-direction:column;gap:34px}
-.topcard{margin-top:0}
 /* ---- upstream (read-only) step-grid columns + fit-form badge ---- */
 .fhead.up{background:var(--panel)}
 .fhead.up .fn{font-style:italic}
@@ -205,11 +217,6 @@ td.cell.up{cursor:default;background:#FCFDFE}
 </div>
 </div>
 
-<!-- predicted outputs: compact sticky readout -->
-<div class="topcard"><div class="tc-row">
- <div class="tc-sec final"><div class="tc-lab" style="color:var(--eol)">Final material</div><div class="tc-chips" id="tcFinal"></div></div>
- <div class="tc-sec bat"><div class="tc-lab" style="color:var(--bat)">Battery</div><div class="tc-chips" id="tcBat"></div></div>
-</div></div>
 
 <!-- TOP PANEL -->
 <div class="section">
@@ -252,6 +259,13 @@ td.cell.up{cursor:default;background:#FCFDFE}
 </div>
 <div class="tip" id="tip"></div>
 <div class="foot" id="foot"></div>
+
+<!-- live-outputs dock: always-visible predicted final-material + battery cards -->
+<div class="dock" id="dock">
+ <div class="dock-grid" id="dockMat"></div>
+ <div class="dock-div"><span class="rule"></span><span class="eb" style="color:var(--eol)">Final material</span><span class="eb">&#8594;</span><span class="eb" style="color:var(--bat)">Battery</span><span class="rule"></span></div>
+ <div class="dock-grid" id="dockBat"></div>
+</div>
 
 <!-- dataset injected at runtime via postMessage from the app (or window.B for the static page) -->
 <script>
@@ -417,23 +431,40 @@ function refreshTopHeaders(){
   const r2=document.getElementById('r2_'+n);if(r2){r2.textContent='R² '+m.r2.toFixed(2);r2.className='r2 '+r2class(m.r2);}});
 }
 
-/* ---- predicted-outputs card ---- */
-function cardItem(label,val,ci,unit,dec,cls,man,mn,mx){
+/* ---- live-outputs dock (uniform cards + baseline deltas) ---- */
+const BATSHORT={'Reversible capacity':'Capacity','First-cycle efficiency':'FCE','Rate retention 2C':'Rate 2C','Energy density':'Energy (Wh/kg)','Volumetric energy density':'Energy (Wh/L)','Cycle life (80%)':'Cycle life'};
+let baseline={}; // per-card snapshot taken on preset load / reset — deltas are shown vs this
+function snapshotBaseline(){ baseline={}; MATS.forEach(c=>baseline['m:'+c]=matVal(c)); BATS.forEach(n=>baseline['b:'+n]=liveVal(n)); }
+// one uniform card — no flex-grow, no track span; a top-right badge shows a manual tag OR a signed Δ
+function cardItem(key,label,full,val,ci,unit,dec,cls,man,mn,mx){
  const frac=Math.max(0,Math.min(1,(val-mn)/((mx-mn)||1)));
  const col=man?'var(--amber)':(cls==='bat'?'var(--bat)':'var(--eol)');
- return '<div class="tcc '+cls+(man?' man':'')+'">'+(man?'<span class="man-tag">manual</span>':'')
-  +'<div class="tn">'+esc(label)+'</div><div class="tv">'+fmt(val,dec)+'</div>'
-  +'<div class="tci">'+(man?'set exactly':'± '+fmt(ci,dec)+' '+esc(unit))+'</div>'
-  +'<div class="tbar"><i style="left:calc('+(frac*100).toFixed(1)+'% - 1px);background:'+col+'"></i></div></div>';
+ let badge='';
+ if(man){ badge='<span class="dbadge man">manual</span>'; }
+ else { const base=baseline[key]; if(base!==undefined){ const d=val-base; if(Math.abs(d)>=0.5*Math.pow(10,-dec)){ const up=d>0; badge='<span class="dbadge '+(up?'up':'dn')+'">'+(up?'▲':'▼')+fmt(Math.abs(d),dec)+'</span>'; } } }
+ return '<div class="dcard '+cls+(man?' man':'')+(cls==='bat'?' clk':'')+'" data-key="'+key+'" title="'+esc(full)+'">'+badge
+  +'<div class="dcl">'+esc(label)+'</div><div class="dcv">'+fmt(val,dec)+'</div>'
+  +'<div class="dcci">'+(man?'set exactly':'± '+fmt(ci,dec)+' '+esc(unit))+'</div>'
+  +'<div class="dcbar"><i style="left:calc('+(frac*100).toFixed(1)+'% - 1px);background:'+col+'"></i></div></div>';
 }
 function renderCard(){
- let hf='';MATS.forEach((c,i)=>{const m=matModel(c),man=(override[c]!==undefined),v=matVal(c),bd=man?{ci:0}:propBands(B.eol_of[c],override);
-  hf+=cardItem(MATLAB[i],v,bd.ci,matUnit(c),matDec(c),'',man,m.ymin,m.ymax);});
- document.getElementById('tcFinal').innerHTML=hf;
+ const gM=document.getElementById('dockMat'), gB=document.getElementById('dockBat'); if(!gM||!gB)return;
+ const prev={}; document.querySelectorAll('#dock .dcard').forEach(el=>prev[el.dataset.key]=el.querySelector('.dcv').textContent);
+ let hm='';MATS.forEach((c,i)=>{const m=matModel(c),man=(override[c]!==undefined),v=matVal(c),bd=man?{ci:0}:propBands(B.eol_of[c],override);
+  hm+=cardItem('m:'+c,MATLAB[i],m.response,v,bd.ci,matUnit(c),matDec(c),'',man,m.ymin,m.ymax);});
  let hb='';BATS.forEach(n=>{const m=M[n],v=liveVal(n),bd=propBands(n,override);
-  hb+=cardItem(m.response,v,bd.ci,m.unit,dpB(m),'bat',false,m.ymin,m.ymax);});
- document.getElementById('tcBat').innerHTML=hb;
+  hb+=cardItem('b:'+n,BATSHORT[m.response]||m.response,m.response,v,bd.ci,m.unit,dpB(m),'bat',false,m.ymin,m.ymax);});
+ gM.innerHTML=hm; gB.innerHTML=hb;
+ document.querySelectorAll('#dock .dcard').forEach(el=>{const k=el.dataset.key; if(prev[k]!==undefined&&prev[k]!==el.querySelector('.dcv').textContent)el.classList.add('pulse');
+  if(el.classList.contains('clk'))el.onclick=()=>flashRow(k.slice(2));});
+ syncDockPad();
 }
+// keep the document's bottom padding == the (variable-height) dock so the last row is never hidden
+function syncDockPad(){const dk=document.getElementById('dock');if(dk)document.body.style.paddingBottom=(dk.offsetHeight+14)+'px';}
+window.addEventListener('resize',syncDockPad);
+// click a battery card → scroll to its top-grid row + flash the row label
+function flashRow(n){ const rv=document.getElementById('rv_'+n); const row=rv?rv.closest('tr'):null; const rl=row?row.querySelector('.rl'):null;
+ if(rl){ rl.scrollIntoView({behavior:'smooth',block:'center'}); rl.classList.remove('rowflash'); void rl.offsetWidth; rl.classList.add('rowflash'); } }
 
 /* ---- BOTTOM PANEL ---- */
 function buildFlow(){const f=document.getElementById('flow');let h='';
@@ -470,6 +501,9 @@ function buildStepGrid(){const s=STEPS[activeStep],g=document.getElementById('st
    tb+='<td class="cell up '+(on?'':'empty')+'" data-g="'+n+'" data-u="'+j+'">'+(on?'<div class="pl"><svg class="tr" id="ug_'+n+'_'+j+'" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"></svg></div>':'')+'</td>';});
   tb+='</tr>';});
  g.innerHTML=th+tb+'</tbody>';
+ // fixed layout fills the width; min-width keeps each data column >= ~148px (fits <=7 columns,
+ // otherwise the wrapper shows a single horizontal scrollbar instead of clipping a column)
+ g.style.minWidth=(190+(s.params.length+extra.length)*148)+'px';
  s.params.forEach((p,i)=>{document.getElementById('psl_'+i).addEventListener('input',e=>{state[p]=parseFloat(e.target.value);override={};updateClearBtn();redrawAll();});});
  wireStepDrag(extra);drawStep(extra);
 }
@@ -507,7 +541,7 @@ function redrawAll(){redrawTop();drawStep();}
 /* ---- presets / reset / overrides toggle ---- */
 const ps=document.getElementById('preset');
 function fillPresets(){ps.innerHTML='<option value="">— average lot —</option>';(B.grades||[]).forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g+(NAMES[g]?(' — '+NAMES[g]):'');ps.appendChild(o);});}
-function applyPreset(g){ if(!g){B.factspec.forEach(c=>state[c]=FAC[c].mean);}else{const p=B.presets[g]||{};B.factspec.forEach(c=>state[c]=(p[c]==null?FAC[c].mean:Math.max(FAC[c].min,Math.min(FAC[c].max,p[c]))));} override={};updateClearBtn();redrawAll(); }
+function applyPreset(g){ if(!g){B.factspec.forEach(c=>state[c]=FAC[c].mean);}else{const p=B.presets[g]||{};B.factspec.forEach(c=>state[c]=(p[c]==null?FAC[c].mean:Math.max(FAC[c].min,Math.min(FAC[c].max,p[c]))));} override={};updateClearBtn();snapshotBaseline();redrawAll(); }
 ps.addEventListener('change',e=>applyPreset(e.target.value));
 document.getElementById('reset').addEventListener('click',()=>{ps.value='';applyPreset('');});
 document.getElementById('clearOv').addEventListener('click',()=>{override={};redrawTop();updateClearBtn();});
