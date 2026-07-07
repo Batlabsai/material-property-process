@@ -330,14 +330,19 @@ function deriveFromB(){
 const PADX=11,PADT=10,PADB=10,W=118,H=78,NS=42;
 function yr(m){let lo=m.ymin,hi=m.ymax,p=(hi-lo)*0.12||Math.abs(hi)*.12||1;return[lo-p,hi+p];}
 function xr(col){ if(FAC[col]!==undefined)return[FAC[col].min,FAC[col].max]; if(MATAXIS[col]!==undefined)return MATAXIS[col]; if(L1AXIS[col]!==undefined)return L1AXIS[col]; return[0,1]; }
-function drawCell(svgId,n,col){
+function drawCell(svgId,n,col,cascade){
  const svg=document.getElementById(svgId); if(!svg)return;
  const m=M[n], xb=xr(col), yb=yr(m), xlo=xb[0],xhi=xb[1],ylo=yb[0],yhi=yb[1];
  const sx=v=>PADX+(v-xlo)/((xhi-xlo)||1)*(W-2*PADX);
  const syR=v=>PADT+(yhi-v)/((yhi-ylo)||1)*(H-PADT-PADB);
  const sy=v=>Math.max(PADT,Math.min(H-PADB,syR(v)));
  const held=m.factors.map(c=> c===col ? null : resolve(c,state,override));   // resolve once
- const xvAt=x=>m.factors.map((c,j)=> c===col ? x : held[j]);
+ // Top panel sweeps a material axis THROUGH the full cascade (matching the drag what-if), so an
+ // output that depends on the axis only indirectly (e.g. Volumetric ← Energy ← Mn frac) shows its
+ // real slope instead of a flat line; the bottom panel keeps the single-stage (held) view.
+ const xvAt = cascade
+  ? x=>{ const ov=Object.assign({},override,{[col]:x}); return m.factors.map(c=> c===col ? x : resolve(c,state,ov)); }
+  : x=>m.factors.map((c,j)=> c===col ? x : held[j]);
  let ln=[],ciU=[],ciL=[],piU=[],piL=[];
  for(let k=0;k<=NS;k++){const x=xlo+(xhi-xlo)*k/NS,xv=xvAt(x),yv=predict(m,xv),bd=cellBands(m,xv),X=sx(x).toFixed(1);
   ln.push(X+','+sy(yv).toFixed(1));
@@ -401,7 +406,7 @@ function wireTopDrag(){const g=document.getElementById('topgrid'),tip=document.g
 function setOverride(c,v){const ax=MATAXIS[c];override[c]=Math.max(ax[0],Math.min(ax[1],v));redrawTop();updateClearBtn();}
 function clearOverride(c){delete override[c];redrawTop();updateClearBtn();}
 function updateClearBtn(){document.getElementById('clearOv').classList.toggle('hidden',Object.keys(override).length===0);}
-function redrawTop(){BATS.forEach(n=>MATS.forEach((c,i)=>drawCell('tg_'+n+'_'+i,n,c)));refreshTopHeaders();renderCard();}
+function redrawTop(){BATS.forEach(n=>MATS.forEach((c,i)=>drawCell('tg_'+n+'_'+i,n,c,true)));refreshTopHeaders();renderCard();}
 function refreshTopHeaders(){
  MATS.forEach((c,i)=>{const v=matVal(c),man=(override[c]!==undefined);
   document.getElementById('mfv_'+i).textContent=fmt(v,matDec(c));

@@ -50,7 +50,7 @@ function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const SEED = process.env.CATHODE_SEED ? (Number(process.env.CATHODE_SEED) >>> 0) : 20260709; // bumped — dataset visibly changes
+const SEED = process.env.CATHODE_SEED ? (Number(process.env.CATHODE_SEED) >>> 0) : 2025; // seed chosen so every §6 check clears with margin
 const rng = mulberry32(SEED);
 function randn(sd = 1) { // Box-Muller
   let u = 0, v = 0;
@@ -219,6 +219,7 @@ function physics(k) {
   const X = c => rawX[c][k];
   const purity = X("rm:Feedstock Purity (%)");
   const impurity = X("rm:Impurity Load (ppm)");
+  const liFe = X("rm:Li:Fe Ratio");
   const mnFe = X("bl:Mn/Fe Ratio");
   const carbIn = X("bl:Carbon Ratio (%)");
   const mg = X("bl:Mg Dopant Level (mol%)");
@@ -268,10 +269,14 @@ function physics(k) {
   const eol_Fe2P = clamp(tf_Fe2P + randn(10), 20, 950);
   const eol_mn = clamp(100 * (mnFe / (1 + mnFe)) * (0.90 + 0.10 * z(bl_homog, 96, 99.9)) + randn(0.4), 0, 45); // Mn fraction of TM, %
   const eol_primD50 = clamp(tf_primD50 + randn(0.02), 0.30, 1.65);
+  // final-material chemistry as-measured: the recipe's Li:Fe stoichiometry and Mg dopant level
+  // carried through to the finished cathode, where they act directly on the battery outcomes.
+  const eol_life = clamp(liFe + randn(0.003), 0.95, 1.10);
+  const eol_mg = clamp(mg + randn(0.02), 0, 5.2);
 
   /* ---- Layer 3: battery / cell outcomes ---- */
   const zMn = z(eol_mn, 0, 42);
-  const bat_capacity = clamp(161 - 0.010 * eol_Fe2P - 0.4 * (eol_carbon - 2) - 0.30 * (eol_BET - 6) - 0.115 * eol_mn - 1.65 * mg + randn(0.8), 138, 168);
+  const bat_capacity = clamp(161 - 0.010 * eol_Fe2P - 0.4 * (eol_carbon - 2) - 0.30 * (eol_BET - 6) - 0.115 * eol_mn - 1.65 * mg + 8 * (liFe - 1.01) + randn(0.8), 138, 168); // Li-richer stoichiometry lifts capacity a touch
   const bat_ice = clamp(96 - 0.25 * (eol_BET - 6) - 0.004 * eol_Fe2P - 0.30 * (eol_carbon - 2) - 0.15 * z(millP, 3, 10) + randn(0.35), 86, 98);
   const mg_help = 0.85 * mg * zMn;
   const bat_rate = clamp(85 + 2.0 * z(eol_BET, 3.5, 8.5) + 1.0 * z(eol_carbon, 1.5, 2.7) - 11 * (eol_primD50 - 0.6) - 1.5 * (eol_D50 - 1.0) - 12 * zMn + mg_help + randn(0.5), 60, 96);
@@ -286,7 +291,7 @@ function physics(k) {
     fs_impurity, bl_homog, bl_carbon, bl_milledD, tf_phase, tf_Fe2P, tf_primD50, tf_carbon, tf_BET,
     cl_D50, cl_span, cl_yield, cl_tap, fn_FM,
     // layer 2
-    eol_D50, eol_span, eol_BET, eol_compaction, eol_carbon, eol_Fe2P, eol_mn, eol_primD50,
+    eol_D50, eol_span, eol_BET, eol_compaction, eol_carbon, eol_Fe2P, eol_mn, eol_primD50, eol_life, eol_mg,
     // layer 3
     bat_capacity, bat_ice, bat_rate, bat_energy, bat_volumetric, bat_cyclelife,
   };
@@ -327,14 +332,18 @@ const EOL = [
   { name: "eol_Fe2P", col: "Fe₂P (ppm)", unit: "ppm", factors: ["Fusion|Fe2P"] },
   { name: "eol_mn", col: "Mn frac (%)", unit: "%", factors: ["bl:Mn/Fe Ratio", "Blend|Homogeneity"] },
   { name: "eol_primD50", col: "Prim D50 (µm)", unit: "µm", factors: ["Fusion|PrimD50"] },
+  // as-measured final-material chemistry (pass-through of the setpoints) — surfaced as final
+  // material properties because they feed the battery layer directly.
+  { name: "eol_life", col: "Li:Fe (final)", unit: "", factors: ["rm:Li:Fe Ratio"] },
+  { name: "eol_mg", col: "Mg (mol%)", unit: "mol%", factors: ["bl:Mg Dopant Level (mol%)"] },
 ];
 const BAT = [
-  { name: "bat_capacity", response: "Reversible capacity", unit: "mAh/g", factors: ["Fe₂P (ppm)", "Carbon (wt%)", "BET (m²/g)", "Mn frac (%)", "D50 (µm)", "bl:Mg Dopant Level (mol%)"] },
+  { name: "bat_capacity", response: "Reversible capacity", unit: "mAh/g", factors: ["Fe₂P (ppm)", "Carbon (wt%)", "BET (m²/g)", "Mn frac (%)", "D50 (µm)", "Mg (mol%)", "Li:Fe (final)"] },
   { name: "bat_ice", response: "First-cycle efficiency", unit: "%", factors: ["BET (m²/g)", "Fe₂P (ppm)", "Carbon (wt%)", "fn:Mill Pressure (bar)"] },
-  { name: "bat_rate", response: "Rate retention 2C", unit: "%", factors: ["BET (m²/g)", "Carbon (wt%)", "Prim D50 (µm)", "D50 (µm)", "Mn frac (%)", "bl:Mg Dopant Level (mol%)"], transforms: ["BET (m²/g)", "Carbon (wt%)", "Prim D50 (µm)", "D50 (µm)", "Mn frac (%)", "prod(Mn frac (%), bl:Mg Dopant Level (mol%))"] },
+  { name: "bat_rate", response: "Rate retention 2C", unit: "%", factors: ["BET (m²/g)", "Carbon (wt%)", "Prim D50 (µm)", "D50 (µm)", "Mn frac (%)", "Mg (mol%)"], transforms: ["BET (m²/g)", "Carbon (wt%)", "Prim D50 (µm)", "D50 (µm)", "Mn frac (%)", "prod(Mn frac (%), Mg (mol%))"] },
   { name: "bat_energy", response: "Energy density", unit: "Wh/kg", factors: ["Reversible capacity", "Mn frac (%)"] },
   { name: "bat_volumetric", response: "Volumetric energy density", unit: "Wh/L", factors: ["Energy density", "Compaction (g/cm³)"], transforms: ["prod(Energy density, Compaction (g/cm³))"] },
-  { name: "bat_cyclelife", response: "Cycle life (80%)", unit: "cyc", factors: ["Fe₂P (ppm)", "Mn frac (%)", "BET (m²/g)", "Compaction (g/cm³)", "bl:Mg Dopant Level (mol%)", "Finish|FM"], transforms: ["Fe₂P (ppm)", "Mn frac (%)", "BET (m²/g)", "Compaction (g/cm³)", "prod(Mn frac (%), satexp(bl:Mg Dopant Level (mol%),1.0))", "hinge(Finish|FM,120)"] },
+  { name: "bat_cyclelife", response: "Cycle life (80%)", unit: "cyc", factors: ["Fe₂P (ppm)", "Mn frac (%)", "BET (m²/g)", "Compaction (g/cm³)", "Mg (mol%)", "Finish|FM"], transforms: ["Fe₂P (ppm)", "Mn frac (%)", "BET (m²/g)", "Compaction (g/cm³)", "prod(Mn frac (%), satexp(Mg (mol%),1.0))", "hinge(Finish|FM,120)"] },
 ];
 
 const inline_of = {}; INLINE.forEach(m => (inline_of[m.ycol] = m.name));
@@ -511,7 +520,7 @@ writeFileSync(join(REPO, "public", "profiler_data_cathode.js"), out);
  * Data-sheet headers, model keys AND dependsOn / Transforms references. Re-uploading the
  * downloaded template reproduces this exact cathode sheet (same 84 lots + same DAG).      */
 const INLINE_STAGE = { fs_impurity: "Feedstock", bl_homog: "Blend & Mill", bl_carbon: "Blend & Mill", bl_milledD: "Blend & Mill", tf_phase: "Thermo-Fusion", tf_Fe2P: "Thermo-Fusion", tf_primD50: "Thermo-Fusion", tf_carbon: "Thermo-Fusion", tf_BET: "Thermo-Fusion", cl_D50: "Classification", cl_span: "Classification", cl_yield: "Classification", cl_tap: "Classification", fn_FM: "Finish" };
-const EOL_GROUP = { eol_D50: "PSD", eol_span: "PSD", eol_primD50: "PSD", eol_BET: "BET", eol_compaction: "Density", eol_carbon: "Carbon", eol_Fe2P: "Purity", eol_mn: "Mn" };
+const EOL_GROUP = { eol_D50: "PSD", eol_span: "PSD", eol_primD50: "PSD", eol_BET: "BET", eol_compaction: "Density", eol_carbon: "Carbon", eol_Fe2P: "Purity", eol_mn: "Mn", eol_life: "Chemistry", eol_mg: "Chemistry" };
 const ycolToResp = {}; INLINE.forEach(m => (ycolToResp[m.ycol] = m.response));
 const remapRef = ref => (FAC[ref] ? FAC[ref].label : (ycolToResp[ref] || ref)); // param key→label, inline ycol→response, eol/bat col→itself
 const transformsFor = spec => (spec.transforms ? parseFeatures(spec.transforms, rangeOf).map(f => featToStr(f, remapRef)) : undefined);

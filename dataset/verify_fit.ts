@@ -15,9 +15,9 @@ const ref = win.B;
 let fails = 0;
 const ok = (c: boolean, m: string) => { if (!c) { console.error("  ✗ " + m); fails++; } };
 
-ok(Object.keys(B.models).length === 28, `model count ${Object.keys(B.models).length} (want 28)`);
+ok(Object.keys(B.models).length === 30, `model count ${Object.keys(B.models).length} (want 30)`);
 ok(B.factspec.length === 19, `factspec ${B.factspec.length} (want 19)`);
-ok(Object.keys(B.eol_of).length === 8, `eol cols ${Object.keys(B.eol_of).length} (want 8)`);
+ok(Object.keys(B.eol_of).length === 10, `eol cols ${Object.keys(B.eol_of).length} (want 10)`);
 ok(Object.keys(B.bat_of).length === 6, `bat_of ${Object.keys(B.bat_of).length} (want 6)`);
 ok(Object.values(B.models).filter((m: any) => m.layer === 3).length === 6, "6 battery models");
 ok(B.stages.length === 5, `stages ${JSON.stringify(B.stages)}`);

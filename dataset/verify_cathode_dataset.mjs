@@ -83,8 +83,10 @@ ok(B.notes && B.notes["Blend & Mill"], "B.notes missing Blend & Mill note");
 
 // 7. layer counts + structure the profiler derives
 const L = l => Object.values(B.models).filter(m => m.layer === l).map(m => m.name);
-ok(MATS.length === 8, "expected 8 EOL columns, got " + MATS.length);
+ok(MATS.length === 10, "expected 10 EOL columns, got " + MATS.length);
 ok(L(1).length === 14, "expected 14 inline gauges, got " + L(1).length);
+["Li:Fe (final)", "Mg (mol%)"].forEach(c => ok(B.eol_of[c], "missing final-material chemistry column: " + c));
+ok(B.models.bat_capacity.factors.indexOf("Li:Fe (final)") >= 0 && B.models.bat_capacity.factors.indexOf("Mg (mol%)") >= 0, "capacity must depend on the Li:Fe (final) + Mg (mol%) material columns");
 ok(L(3).length === 6, "expected 6 battery outputs, got " + L(3).length);
 const expectInline = ["fs_impurity", "bl_homog", "bl_carbon", "bl_milledD", "tf_phase", "tf_Fe2P", "tf_primD50", "tf_carbon", "tf_BET", "cl_D50", "cl_span", "cl_yield", "cl_tap", "fn_FM"];
 expectInline.forEach(n => ok(B.models[n] && B.models[n].layer === 1, "missing/mislayered inline gauge: " + n));
