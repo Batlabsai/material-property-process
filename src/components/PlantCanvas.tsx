@@ -136,28 +136,31 @@ export default function PlantCanvas({
     setAddMenuOpen(false);
   };
 
-  // Layout calculations
-  const PAD = 40;
-  const PADTOP = 30;
-  const MINSLOT = 260;
-  const CW = 180; // card width
+  // Layout calculations — a single left-to-right process lane that scales to fit the pane;
+  // it only wraps into extra rows when there are too many stages to fit at a readable size.
+  const PAD = 32;
+  const PADTOP = 24;
+  const MINSLOT = 118; // min readable slot width before wrapping kicks in
   const NH = 86;  // card height
   const DSZ = 64; // diamond size
   const SPINEY = 50;
-  const QCDROP = 110;
+  const QCDROP = 96;
 
   const getCOLS = () => {
     const paneW = dimensions.width;
-    const maxCols = Math.max(2, Math.floor((paneW - 2 * PAD) / MINSLOT));
-    return Math.min(6, Math.max(2, maxCols));
+    const maxCols = Math.max(1, Math.floor((paneW - 2 * PAD) / MINSLOT));
+    // reserve one extra slot for the trailing "add node" tile so the whole lane + add
+    // affordance sit in a single row whenever they fit
+    return Math.max(1, Math.min((spine.length || 0) + 1, maxCols));
   };
 
   const COLS = getCOLS();
   const ROWS = spine.length ? Math.ceil(spine.length / COLS) : 1;
-  const SLOTW = spine.length ? Math.min(320, (dimensions.width - 2 * PAD) / COLS) : 300;
-  
-  // High-contrast clean styling rows band
-  const ROWBAND = 210;
+  const SLOTW = spine.length ? Math.min(232, (dimensions.width - 2 * PAD) / COLS) : 232;
+  const CW = Math.max(96, Math.min(168, Math.round(SLOTW - 20))); // card width scales with the slot
+
+  // Row band (only relevant when the line wraps); kept compact so the canvas stays in view
+  const ROWBAND = 186;
 
   const offX = Math.max(PAD, (dimensions.width - COLS * SLOTW) / 2);
   const offY = PADTOP;
@@ -217,7 +220,7 @@ export default function PlantCanvas({
       maxBottom = Math.max(maxBottom, g.y + sizeY + 40);
     }
   });
-  const computedStageHeight = Math.max(280, maxBottom);
+  const computedStageHeight = Math.max(210, maxBottom);
 
   const handleAddNode = (role: "material" | "process" | "metrology") => {
     const newId = role.charAt(0) + Math.floor(Math.random() * 10000);
@@ -448,7 +451,7 @@ export default function PlantCanvas({
         {/* Main interactive SVG stage */}
         <div 
           ref={paneRef}
-          className="relative w-full overflow-auto bg-slate-50/40 p-4 select-none scrollbar-thin scrollbar-thumb-slate-300"
+          className="relative w-full overflow-auto bg-slate-50/40 select-none scrollbar-thin scrollbar-thumb-slate-300"
           style={{ height: `${computedStageHeight}px` }}
         >
           <div style={{ width: "100%", height: `${computedStageHeight}px`, position: "relative" }}>

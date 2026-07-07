@@ -109,7 +109,7 @@ export default function App() {
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
               <span className="text-[10px] font-bold text-blue-600 uppercase tracking-widest">Manufacturing & Metrology</span>
               <h2 className="text-xl font-bold text-slate-900 mt-1 mb-2">Interactive Plant Process & Metrology Canvas</h2>
-              <p className="text-xs text-slate-500 leading-relaxed">The same process shown in the Battery Performance model — an editable LFP / LMFP thermo-fusion line (feedstock → blend → thermo-fusion → classification → finish) with its in-line metrology. Click any step or QC check to edit equipment, data sources, and SOP notes.</p>
+              <p className="text-xs text-slate-500 leading-relaxed">The same process shown in the Battery Performance model — an editable LFP / LMFP thermo-fusion line (feedstock → blend &amp; mill → thermo-fusion → classification → finish) with its in-line metrology. Click any step or QC check to edit equipment, data sources, and SOP notes.</p>
             </div>
             <PlantCanvas selectedNodeId={selectedNodeId} onSelectNode={setSelectedNodeId} onAskAIAboutNode={handleAskAIAboutNode} dataset={dataset} />
           </div>
