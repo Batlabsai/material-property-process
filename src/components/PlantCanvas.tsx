@@ -79,19 +79,17 @@ export default function PlantCanvas({
     }
   }, [externalSelectedId]);
 
-  // Handle Resize to compute dynamic layout coordinates
+  // Measure the pane with a ResizeObserver so the serpentine re-layouts on EVERY width change
+  // (window resize, inspector-panel toggle, tab switch) — not just window resize. This keeps
+  // the process fit-to-width with no horizontal scroll.
   useEffect(() => {
-    const handleResize = () => {
-      if (paneRef.current) {
-        setDimensions({
-          width: paneRef.current.clientWidth || 900,
-          height: paneRef.current.clientHeight || 480
-        });
-      }
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const el = paneRef.current;
+    if (!el) return;
+    const measure = () => setDimensions({ width: el.clientWidth || 900, height: el.clientHeight || 480 });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
 
   const selectNode = (id: string) => {
@@ -136,31 +134,29 @@ export default function PlantCanvas({
     setAddMenuOpen(false);
   };
 
-  // Layout calculations — a single left-to-right process lane that scales to fit the pane;
-  // it only wraps into extra rows when there are too many stages to fit at a readable size.
-  const PAD = 32;
-  const PADTOP = 24;
-  const MINSLOT = 118; // min readable slot width before wrapping kicks in
-  const NH = 86;  // card height
-  const DSZ = 64; // diamond size
-  const SPINEY = 50;
-  const QCDROP = 96;
+  // Layout — serpentine (boustrophedon) fit-to-width: fixed, readable node width; the lane
+  // wraps into rows that grow DOWNWARD so the whole process is always visible with no
+  // horizontal scroll. Even rows flow left→right, odd rows right→left (see getSlotPosition).
+  const PAD = 28;
+  const PADTOP = 22;
+  const NODEW = 168;           // fixed readable node width — titles wrap to 2 lines, never ellipsize
+  const GAP = 46;              // horizontal gap that carries the connector arrow
+  const NH = 92;               // card height (room for a 2-line title)
+  const DSZ = 72;              // QC / outcome diamond size
+  const SPINEY = 54;
+  const QCDROP = 104;          // QC diamond sits directly below its node
+  const STRIDE = NODEW + GAP;  // per-slot stride
+  const CW = NODEW;
 
-  const getCOLS = () => {
-    const paneW = dimensions.width;
-    const maxCols = Math.max(1, Math.floor((paneW - 2 * PAD) / MINSLOT));
-    // reserve one extra slot for the trailing "add node" tile so the whole lane + add
-    // affordance sit in a single row whenever they fit
-    return Math.max(1, Math.min((spine.length || 0) + 1, maxCols));
-  };
+  // Items to place = spine nodes + the trailing "add node" tile. perRow from measured width.
+  const items = (spine.length || 0) + 1;
+  const perRow = Math.max(2, Math.floor((dimensions.width - 2 * PAD + GAP) / STRIDE));
+  const COLS = Math.max(1, Math.min(perRow, items));
+  const ROWS = Math.max(1, Math.ceil(items / COLS));
+  const SLOTW = STRIDE;
 
-  const COLS = getCOLS();
-  const ROWS = spine.length ? Math.ceil(spine.length / COLS) : 1;
-  const SLOTW = spine.length ? Math.min(232, (dimensions.width - 2 * PAD) / COLS) : 232;
-  const CW = Math.max(96, Math.min(168, Math.round(SLOTW - 20))); // card width scales with the slot
-
-  // Row band (only relevant when the line wraps); kept compact so the canvas stays in view
-  const ROWBAND = 186;
+  // Row band = node + QC diamond below it + breathing room (rows get taller for the QC nodes)
+  const ROWBAND = 204;
 
   const offX = Math.max(PAD, (dimensions.width - COLS * SLOTW) / 2);
   const offY = PADTOP;
@@ -210,8 +206,8 @@ export default function PlantCanvas({
 
   const nextSlotPos = getSlotPosition(spine.length);
 
-  // Find max boundary to set height
-  let maxBottom = 260;
+  // Find max boundary to set height (include the trailing add-node tile so it is never clipped)
+  let maxBottom = 200;
   Object.keys(geo).forEach((id) => {
     const g = geo[id];
     const node = nodes[id];
@@ -220,7 +216,8 @@ export default function PlantCanvas({
       maxBottom = Math.max(maxBottom, g.y + sizeY + 40);
     }
   });
-  const computedStageHeight = Math.max(210, maxBottom);
+  if (spine.length) maxBottom = Math.max(maxBottom, nextSlotPos.y + NH / 2 + 32);
+  const computedStageHeight = Math.max(200, maxBottom);
 
   const handleAddNode = (role: "material" | "process" | "metrology") => {
     const newId = role.charAt(0) + Math.floor(Math.random() * 10000);
@@ -451,7 +448,7 @@ export default function PlantCanvas({
         {/* Main interactive SVG stage */}
         <div 
           ref={paneRef}
-          className="relative w-full overflow-auto bg-slate-50/40 select-none scrollbar-thin scrollbar-thumb-slate-300"
+          className="relative w-full overflow-hidden bg-slate-50/40 select-none"
           style={{ height: `${computedStageHeight}px` }}
         >
           <div style={{ width: "100%", height: `${computedStageHeight}px`, position: "relative" }}>
@@ -618,9 +615,9 @@ export default function PlantCanvas({
                               : "hover:shadow-sm"
                           }`}
                         />
-                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-1 pointer-events-none">
-                          <IconComponent className="w-5 h-5 mb-0.5" style={{ color: config[1] }} />
-                          <span className="text-[9.5px] font-extrabold text-slate-800 leading-none tracking-tight truncate max-w-[55px]">
+                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-0.5 pointer-events-none">
+                          <IconComponent className="w-4 h-4 mb-0.5" style={{ color: config[1] }} />
+                          <span title={node.name} className="text-[8.5px] font-extrabold text-slate-800 leading-[1.05] tracking-tight line-clamp-2 max-w-[62px]">
                             {node.name || "Output"}
                           </span>
                         </div>
@@ -645,14 +642,14 @@ export default function PlantCanvas({
                           : "border-slate-200"
                       } ${justAddedId === id ? "animate-pulse" : ""}`}
                     >
-                      <div className="flex items-center gap-2">
-                        <span 
+                      <div className="flex items-start gap-2">
+                        <span
                           className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
                           style={{ backgroundColor: `${config[0]}`, color: config[1] }}
                         >
                           <IconComponent className="w-4 h-4" />
                         </span>
-                        <span className="text-xs font-bold text-slate-900 truncate leading-tight flex-1">
+                        <span title={node.name} className="text-xs font-bold text-slate-900 leading-tight flex-1 line-clamp-2">
                           {node.name || "Untitled"}
                         </span>
                       </div>
@@ -697,10 +694,10 @@ export default function PlantCanvas({
                             : "hover:shadow-sm"
                         }`}
                       />
-                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-1 pointer-events-none">
-                        <Microscope className="w-5 h-5 mb-0.5" style={{ color: config[1] }} />
-                        <span className="text-[10px] font-extrabold text-slate-800 leading-none tracking-tight truncate max-w-[55px]">
-                          {node.name || "QC"}
+                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-0.5 pointer-events-none">
+                        <Microscope className="w-4 h-4 mb-0.5" style={{ color: config[1] }} />
+                        <span title={node.name} className="text-[8.5px] font-extrabold text-slate-800 leading-[1.05] tracking-tight line-clamp-2 max-w-[58px]">
+                          {(node.name || "QC").replace(/\s*QC$/, "")}
                         </span>
                       </div>
                     </div>
