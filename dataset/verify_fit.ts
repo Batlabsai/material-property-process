@@ -15,12 +15,13 @@ const ref = win.B;
 let fails = 0;
 const ok = (c: boolean, m: string) => { if (!c) { console.error("  ✗ " + m); fails++; } };
 
-ok(Object.keys(B.models).length === 26, `model count ${Object.keys(B.models).length} (want 26)`);
-ok(B.factspec.length === 17, `factspec ${B.factspec.length} (want 17)`);
+ok(Object.keys(B.models).length === 28, `model count ${Object.keys(B.models).length} (want 28)`);
+ok(B.factspec.length === 19, `factspec ${B.factspec.length} (want 19)`);
 ok(Object.keys(B.eol_of).length === 8, `eol cols ${Object.keys(B.eol_of).length} (want 8)`);
-ok(Object.values(B.models).filter((m: any) => m.layer === 3).length === 5, "5 battery models");
+ok(Object.keys(B.bat_of).length === 6, `bat_of ${Object.keys(B.bat_of).length} (want 6)`);
+ok(Object.values(B.models).filter((m: any) => m.layer === 3).length === 6, "6 battery models");
 ok(B.stages.length === 5, `stages ${JSON.stringify(B.stages)}`);
-ok(Object.keys(B.limits).length === 7, `limits ${Object.keys(B.limits).length}`);
+ok(Object.keys(B.limits).length === 8, `limits ${Object.keys(B.limits).length}`);
 ok(warnings.length === 0, `warnings: ${warnings.join(" | ")}`);
 
 // R² parity vs reference (same lots + DAG → should match closely)

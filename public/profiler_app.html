@@ -83,7 +83,7 @@ thead .fac th{position:sticky;top:28px;z-index:30;background:var(--paper);border
 .rl .rn{font-size:12px;font-weight:600}
 .rl .rv{font-family:var(--mono);font-size:15px;font-weight:600;margin-top:1px}
 .rl .rv .ci{font-size:10px;color:var(--mut);font-weight:400}
-.rl .meta{display:flex;gap:7px;align-items:center;margin-top:3px}
+.rl .meta{display:flex;gap:7px;align-items:center;margin-top:3px;flex-wrap:wrap}
 .rl .yr{font-family:var(--mono);font-size:8.5px;color:var(--faint)}
 .r2{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:10px;border:1px solid var(--line);color:var(--mut)}
 .r2.g{color:var(--good);border-color:#BFE6D4} .r2.b{color:var(--eol);border-color:#C5D6F7} .r2.a{color:var(--amber);border-color:#EBD6AE}
@@ -175,6 +175,12 @@ thead .grp th:not(.corner),thead .fac th:not(.corner){position:static}
 #stepgrid .corner.f{vertical-align:top;padding-top:7px}
 .axwrap{display:flex;flex-direction:column;gap:34px}
 .topcard{margin-top:0}
+/* ---- upstream (read-only) step-grid columns + fit-form badge ---- */
+.fhead.up{background:var(--panel)}
+.fhead.up .fn{font-style:italic}
+.fhead .uptag{font-family:var(--mono);font-size:7.5px;letter-spacing:.3px;color:var(--faint);text-transform:uppercase;margin-top:3px}
+td.cell.up{cursor:default;background:#FCFDFE}
+.fitf{font-family:var(--mono);font-size:9px;color:var(--inline);border:1px solid var(--hair);border-radius:8px;padding:0 5px;cursor:help}
 </style></head>
 <body>
 <!-- header + controls -->
@@ -247,12 +253,15 @@ thead .grp th:not(.corner),thead .fac th:not(.corner){position:static}
 <div class="tip" id="tip"></div>
 <div class="foot" id="foot"></div>
 
-<!-- dataset injected at runtime via postMessage from the app -->
+<!-- dataset injected at runtime via postMessage from the app (or window.B for the static page) -->
 <script>
-let B, M, FAC, GC, MATS, MATLAB, TOPGROUPS, BATS, MATAXIS, NOTES, STEPDEF, STEPS, STEPCOL, STEPGIST, PRODUCER, FACSET, RESID, CHAIN, NAMES;
+let B, M, FAC, GC, MATS, MATLAB, TOPGROUPS, BATS, MATAXIS, L1AXIS, NOTES, STEPDEF, STEPS, STEPCOL, STEPGIST, PRODUCER, FACSET, RESID, CHAIN, NAMES;
 let state={}, override={}, showRaw=true, activeStep=1;
 const fmt=(v,d)=>(v==null||isNaN(v))?'—':Number(v).toFixed(d);
-function specTag(n){if(!B||!B.limits||!B.limits[n])return '';var l=B.limits[n];var c=l.Cpk>=1.33?'var(--good)':(l.Cpk>=1?'var(--mut)':'var(--amber)');return ' <span class="ci" style="color:'+c+'">· spec '+l.LSL+'–'+l.USL+' · Cpk '+l.Cpk+(l.outOfSpec?(' · '+l.outOfSpec+' out'):'')+'</span>';}
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmtCpk=v=>(v==null||isNaN(v))?'—':Number(v).toFixed(2);
+function famTip(l){var parts=['pooled Cpk '+fmtCpk(l.Cpk)];if(l.fam){['LFP','LMFP'].forEach(function(F){if(l.fam[F])parts.push(F+' Cpk '+fmtCpk(l.fam[F].Cpk)+' (n='+l.fam[F].n+', '+l.fam[F].outOfSpec+' out)');});}return parts.join(' · ');}
+function specTag(n){if(!B||!B.limits||!B.limits[n])return '';var l=B.limits[n];var w=l.worst;var cpk=w?w.Cpk:l.Cpk,famlab=w?(' ('+w.fam+')'):'';var c=cpk>=1.33?'var(--good)':(cpk>=1?'var(--mut)':'var(--amber)');return ' <span class="ci" style="color:'+c+'" title="'+esc(famTip(l))+'">· spec '+l.LSL+'–'+l.USL+' · Cpk '+fmtCpk(cpk)+famlab+(l.outOfSpec?(' · '+l.outOfSpec+' out'):'')+'</span>';}
 const r2class=r=>r>=0.85?'g':r>=0.7?'b':'a';
 const LAYERCOL={1:'var(--inline)',2:'var(--eol)',3:'var(--bat)'};
 const shortLabel=c=>String(c).replace(/\s*\([^)]*\)\s*$/,'');
@@ -261,18 +270,35 @@ const matUnit=c=>matModel(c).unit||'';
 const matDec=c=>{const m=matModel(c);return m.unit==='%'?1:(m.ymax<10?3:1);};
 const dpB=m=>m.unit==='%'?1:(m.ymax>=100?0:(m.ymax<10?3:1));
 
-/* ---- DAG cascade engine ---- */
-function predict(m,xv){let y=m.coef[0];for(let i=0;i<m.factors.length;i++)y+=m.coef[i+1]*xv[i];return y;}
+/* ---- feature engine (transforms) — behaviour-identical to fitModels.ts + the generator ---- */
+function evalUnary(f,g){var x=g(f.col);if(f.op==='id')return x;if(f.op==='sqrt')return Math.sqrt(Math.max(0,x));if(f.op==='hinge')return Math.max(0,x-f.k);if(f.op==='satexp')return 1-Math.exp(-x/f.tau);if(f.op==='powz'){var z=(x-f.min)/((f.max-f.min)||1);z=z<0?0:z>1?1:z;return Math.pow(z,f.p);}return x;}
+function evalFeature(f,g){return f.op==='prod'?evalUnary(f.a,g)*evalUnary(f.b,g):evalUnary(f,g);}
+function dUnary(f,g){var x=g(f.col);if(f.op==='id')return 1;if(f.op==='sqrt')return x<=0?0:0.5/Math.sqrt(x);if(f.op==='hinge')return x>f.k?1:0;if(f.op==='satexp')return Math.exp(-x/f.tau)/f.tau;if(f.op==='powz'){var z=(x-f.min)/((f.max-f.min)||1);if(z<0||z>1)return 0;return f.p*Math.pow(z,f.p-1)/((f.max-f.min)||1);}return 0;}
+function dFeature(f,col,g){if(f.op==='prod'){var d=0;if(f.a.col===col)d+=dUnary(f.a,g)*evalUnary(f.b,g);if(f.b.col===col)d+=evalUnary(f.a,g)*dUnary(f.b,g);return d;}return f.col===col?dUnary(f,g):0;}
+function feats(m){return m.features||m.factors.map(function(c){return{op:'id',col:c};});}
+/* fit-form labels (§ "show it in its linearizing parameter") */
+function unaryLabel(f,xn){if(f.op==='sqrt')return '√'+xn;if(f.op==='hinge')return 'max(0, '+xn+'−'+f.k+')';if(f.op==='satexp')return '1−e^(−'+xn+'/'+f.tau+')';if(f.op==='powz')return xn+'^'+f.p+' (norm)';return xn;}
+function fitFormOf(m,col){var F=feats(m),out=[];F.forEach(function(f){if(f.op==='prod'){if(f.a.col===col)out.push(unaryLabel(f.a,'x')+'·'+unaryLabel(f.b,shortLabel(f.b.col)));else if(f.b.col===col)out.push(unaryLabel(f.b,'x')+'·'+unaryLabel(f.a,shortLabel(f.a.col)));}else if(f.col===col)out.push(unaryLabel(f,'x'));});return out.length?out.join(' + '):'x';}
+function fitFormText(m,col){var s=fitFormOf(m,col);return 'fit: linear in '+s;}
+function modelFitSummary(m){var F=feats(m),parts=[];F.forEach(function(f){if(f.op==='id')return;if(f.op==='prod')parts.push(unaryLabel(f.a,shortLabel(f.a.col))+'·'+unaryLabel(f.b,shortLabel(f.b.col)));else parts.push(unaryLabel(f,shortLabel(f.col)));});return parts.length?('fit: linear in '+parts.join(', ')):'';}
+function fitBadge(m){var s=modelFitSummary(m);return s?' <span class="fitf" title="'+esc(s)+'">ƒ</span>':'';}
+
+/* ---- DAG cascade engine (transform-aware) ---- */
+function predict(m,xv){var F=feats(m),fac=m.factors,g=function(c){return xv[fac.indexOf(c)];};var y=m.coef[0];for(var k=0;k<F.length;k++)y+=m.coef[k+1]*evalFeature(F[k],g);return y;}
+function featVec(m,xv){var F=feats(m),fac=m.factors,g=function(c){return xv[fac.indexOf(c)];};return F.map(function(f){return evalFeature(f,g);});}
+function predictDeriv(m,xv,col){var F=feats(m),fac=m.factors,g=function(c){return xv[fac.indexOf(c)];};var d=0;for(var k=0;k<F.length;k++)d+=m.coef[k+1]*dFeature(F[k],col,g);return d;}
 function nodeValue(name,st,ov){const m=M[name];return predict(m,m.factors.map(c=>resolve(c,st,ov)));}
 function resolve(col,st,ov){ if(ov&&ov[col]!==undefined)return ov[col]; if(FACSET.has(col))return st[col]; if(PRODUCER[col]!==undefined)return nodeValue(PRODUCER[col],st,ov); return NaN; }
 function liveVal(name){return nodeValue(name,state,override);}
 function matVal(c){return (override[c]!==undefined)?override[c]:nodeValue(B.eol_of[c],state,override);}
 function valOf(name,st){return nodeValue(name,st,{});}
-function levVar(m,xv){let x=[1].concat(xv),I=m.XtXinv,v=0;for(let i=0;i<x.length;i++){let s=0;for(let j=0;j<x.length;j++)s+=I[i][j]*x[j];v+=x[i]*s;}return m.s*m.s*Math.max(v,0);}
+// live center value of ANY axis column (setpoint / eol / inline / battery producer)
+function colCenter(col){ if(FACSET.has(col))return state[col]; if(override[col]!==undefined)return override[col]; if(PRODUCER[col]!==undefined)return nodeValue(PRODUCER[col],state,override); return NaN; }
+function levVar(m,xv){var x=[1].concat(featVec(m,xv)),I=m.XtXinv,v=0;for(var i=0;i<x.length;i++){var s=0;for(var j=0;j<x.length;j++)s+=I[i][j]*x[j];v+=x[i]*s;}return m.s*m.s*Math.max(v,0);}
 function cellBands(m,xv){const lv=levVar(m,xv),t=m.tcrit;return {ci:t*Math.sqrt(lv),pi:t*Math.sqrt(lv+m.s*m.s)};}
 function propagate(name,ov,dyd,acc){const m=M[name],xv=m.factors.map(c=>resolve(c,state,ov));
  acc.conf+=dyd*dyd*levVar(m,xv); acc.resid+=dyd*dyd*m.s*m.s;
- m.factors.forEach((c,j)=>{ if(ov&&ov[c]!==undefined)return; if(FACSET.has(c))return; if(PRODUCER[c]!==undefined)propagate(PRODUCER[c],ov,dyd*m.coef[j+1],acc); });}
+ m.factors.forEach(function(c){ if(ov&&ov[c]!==undefined)return; if(FACSET.has(c))return; if(PRODUCER[c]!==undefined){var sens=predictDeriv(m,xv,c);propagate(PRODUCER[c],ov,dyd*sens,acc);} });}
 function propBands(name,ov){const acc={conf:0,resid:0};propagate(name,ov,1,acc);const t=M[name].tcrit;return {ci:t*Math.sqrt(acc.conf),pi:t*Math.sqrt(acc.conf+acc.resid)};}
 function lotFactorVal(col,k){ if(B.rawX[col]!==undefined)return B.rawX[col][k]; const p=PRODUCER[col]; return (p!==undefined&&B.rawY[p])?B.rawY[p][k]:null; }
 function chainOf(name){const m=M[name];let s=new Set();m.factors.forEach(c=>{ if(FACSET.has(c))s.add(c); else if(PRODUCER[c]!==undefined)chainOf(PRODUCER[c]).forEach(x=>s.add(x)); });return s;}
@@ -285,10 +311,12 @@ function deriveFromB(){
  BATS=Object.keys(M).filter(n=>M[n].layer===3);
  TOPGROUPS=[]; MATS.forEach((c,i)=>{const g=(M[c]&&M[c].group)||'Final';const last=TOPGROUPS[TOPGROUPS.length-1];if(last&&last[0]===g)last[1].push(i);else TOPGROUPS.push([g,[i]]);});
  MATAXIS={}; MATS.forEach(c=>{const m=matModel(c),p=(m.ymax-m.ymin)*0.08||Math.abs(m.ymax)*.08||1;MATAXIS[c]=[m.ymin-p,m.ymax+p];});
- PRODUCER=Object.assign({},B.inline_of,B.eol_of); FACSET=new Set(B.factspec);
+ // Layer-1 producer axis map (Bug 3): inline-gauge columns that feed other models as factors
+ L1AXIS={}; Object.keys(B.inline_of).forEach(c=>{const m=M[B.inline_of[c]];if(!m)return;const p=(m.ymax-m.ymin)*0.08||Math.abs(m.ymax)*.08||1;L1AXIS[c]=[m.ymin-p,m.ymax+p];});
+ PRODUCER=Object.assign({},B.inline_of,B.eol_of,B.bat_of||{}); FACSET=new Set(B.factspec);
  const stages=(B.stages&&B.stages.length)?B.stages:uniqueStages();
  STEPS=[]; STEPCOL={}; STEPGIST={};
- stages.forEach(st=>{const gauges=Object.keys(B.inline_of).filter(c=>M[c]&&M[c].stage===st);const params=B.factspec.filter(c=>FAC[c].group===st);if(!gauges.length&&!params.length)return;STEPS.push({name:st,gauges:gauges,params:params,note:NOTES[st]||''});STEPCOL[st]='var(--inline)';STEPGIST[st]=gauges.map(shortLabel).join(' · ')||params.map(c=>FAC[c].label).slice(0,3).join(' · ');});
+ stages.forEach(st=>{const gauges=Object.keys(B.inline_of).filter(c=>M[c]&&M[c].stage===st);const params=B.factspec.filter(c=>FAC[c].group===st);if(!gauges.length&&!params.length)return;STEPS.push({name:st,gauges:gauges,params:params,note:NOTES[st]||''});STEPCOL[st]='var(--inline)';STEPGIST[st]=gauges.map(c=>shortLabel(M[c].response)).join(' · ')||params.map(c=>FAC[c].label).slice(0,3).join(' · ');});
  STEPDEF=STEPS.map(x=>[x.name,x.gauges]);
  state={}; B.factspec.forEach(c=>state[c]=FAC[c].mean); override={}; activeStep=STEPS.length>1?1:0;
  RESID={}; Object.keys(M).forEach(n=>{const m=M[n],RY=B.rawY[n];if(!RY)return;RESID[n]=RY.map((y,k)=>{if(y==null)return null;const xv=m.factors.map(c=>lotFactorVal(c,k));if(xv.some(v=>v==null))return null;return y-predict(m,xv);});});
@@ -299,7 +327,7 @@ function deriveFromB(){
 /* ---- generic cell drawing ---- */
 const PADX=11,PADT=10,PADB=10,W=118,H=78,NS=42;
 function yr(m){let lo=m.ymin,hi=m.ymax,p=(hi-lo)*0.12||Math.abs(hi)*.12||1;return[lo-p,hi+p];}
-function xr(col){ if(FAC[col]!==undefined)return[FAC[col].min,FAC[col].max]; if(MATAXIS[col]!==undefined)return MATAXIS[col]; return[0,1]; }
+function xr(col){ if(FAC[col]!==undefined)return[FAC[col].min,FAC[col].max]; if(MATAXIS[col]!==undefined)return MATAXIS[col]; if(L1AXIS[col]!==undefined)return L1AXIS[col]; return[0,1]; }
 function drawCell(svgId,n,col){
  const svg=document.getElementById(svgId); if(!svg)return;
  const m=M[n], xb=xr(col), yb=yr(m), xlo=xb[0],xhi=xb[1],ylo=yb[0],yhi=yb[1];
@@ -314,7 +342,7 @@ function drawCell(svgId,n,col){
   ciU.push(X+','+sy(yv+bd.ci).toFixed(1));ciL.push(X+','+sy(yv-bd.ci).toFixed(1));
   piU.push(X+','+sy(yv+bd.pi).toFixed(1));piL.push(X+','+sy(yv-bd.pi).toFixed(1));}
  const C=LAYERCOL[m.layer];
- const cv=FACSET.has(col)?state[col]:matVal(col);
+ const cv=colCenter(col);
  const cy=predict(m,xvAt(cv)),cx=sx(cv).toFixed(1),cyy=sy(cy).toFixed(1);
  let pts='';
  if(showRaw&&RESID[n]){const RG=B.rawG;
@@ -336,18 +364,18 @@ function drawCell(svgId,n,col){
 /* ---- TOP PANEL ---- */
 function buildTopGrid(){const g=document.getElementById('topgrid');
  let th='<colgroup><col style="width:200px">'+MATS.map(function(){return '<col>';}).join('')+'</colgroup><thead><tr class="grp"><th class="corner"><div class="axc" style="color:var(--eol)">Final material property &#9656;</div></th>';
- TOPGROUPS.forEach(gp=>th+='<th colspan="'+gp[1].length+'" style="color:var(--eol)">'+gp[0]+'</th>');
+ TOPGROUPS.forEach(gp=>th+='<th colspan="'+gp[1].length+'" style="color:var(--eol)">'+esc(gp[0])+'</th>');
  th+='</tr><tr class="fac"><th class="corner f"><div class="axr" style="color:var(--bat)">&#9662; Battery performance metric</div></th>';
  MATS.forEach((c,i)=>{const ax=MATAXIS[c];
-  th+='<th class="fhead" id="mh_'+i+'"><div class="fn">'+MATLAB[i]+'</div><div class="fv" id="mfv_'+i+'"></div><div class="fu">'+matUnit(c)+'</div>'
+  th+='<th class="fhead" id="mh_'+i+'"><div class="fn">'+esc(MATLAB[i])+'</div><div class="fv" id="mfv_'+i+'"></div><div class="fu">'+esc(matUnit(c))+'</div>'
    +'<input type="range" id="msl_'+i+'" min="'+ax[0]+'" max="'+ax[1]+'" step="'+((ax[1]-ax[0])/200)+'" value="'+matVal(c)+'" style="width:100%;height:3px;accent-color:var(--bat);margin-top:5px">'
    +'<div class="fr"><span>'+fmt(ax[0],matDec(c))+'</span><span>'+fmt(ax[1],matDec(c))+'</span></div>'
    +'<div class="mtag" id="mtag_'+i+'" style="display:none"></div></th>';});
  th+='</tr></thead>';
  let tb='<tbody>';
  BATS.forEach(n=>{const m=M[n];
-  tb+='<tr><td class="rl"><div class="rn">'+m.response+'</div><div class="rv" id="rv_'+n+'"></div>'
-   +'<div class="meta"><span class="r2" id="r2_'+n+'"></span><span class="yr">obs '+fmt(m.ymin,dpB(m))+'\u2013'+fmt(m.ymax,dpB(m))+'</span></div></td>';
+  tb+='<tr><td class="rl"><div class="rn">'+esc(m.response)+'</div><div class="rv" id="rv_'+n+'"></div>'
+   +'<div class="meta"><span class="r2" id="r2_'+n+'"></span><span class="yr">obs '+fmt(m.ymin,dpB(m))+'–'+fmt(m.ymax,dpB(m))+'</span>'+fitBadge(m)+'</div></td>';
   MATS.forEach((c,i)=>{tb+='<td class="cell" data-resp="'+n+'" data-mat="'+i+'"><div class="pl"><svg class="tr" id="tg_'+n+'_'+i+'" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"></svg></div></td>';});
   tb+='</tr>';});
  g.innerHTML=th+tb+'</tbody>';
@@ -363,7 +391,7 @@ function wireTopDrag(){const g=document.getElementById('topgrid'),tip=document.g
   td.addEventListener('pointermove',e=>{const m=M[n],x=toVal(e.clientX);
    const held=m.factors.map(k=> k===c?x:resolve(k,state,override)),yv=predict(m,held),bd=cellBands(m,held);
    tip.style.opacity=1;tip.style.left=(e.clientX+13)+'px';tip.style.top=(e.clientY+13)+'px';
-   tip.innerHTML='<span style="color:'+LAYERCOL[m.layer]+'">'+m.response+'</span> = <b>'+fmt(yv,dpB(m))+'</b> \u00b1'+fmt(bd.ci,dpB(m))+' '+m.unit+'<br><span style="color:#5E6C7D">'+MATLAB[i]+' = '+fmt(x,matDec(c))+' '+matUnit(c)+'</span>';
+   tip.innerHTML='<span style="color:'+LAYERCOL[m.layer]+'">'+esc(m.response)+'</span> = <b>'+fmt(yv,dpB(m))+'</b> ±'+fmt(bd.ci,dpB(m))+' '+esc(m.unit)+'<br><span style="color:#5E6C7D">'+esc(MATLAB[i])+' = '+fmt(x,matDec(c))+' '+esc(matUnit(c))+'</span><br><span style="color:#94A2B3">'+esc(fitFormText(m,c))+'</span>';
    if(drag)setOverride(c,x);});
   td.addEventListener('pointerup',()=>drag=false);
   td.addEventListener('pointerleave',()=>tip.style.opacity=0);});
@@ -378,10 +406,10 @@ function refreshTopHeaders(){
   const sl=document.getElementById('msl_'+i);if(Math.abs(parseFloat(sl.value)-v)>1e-9)sl.value=v;
   document.getElementById('mh_'+i).classList.toggle('man',man);
   const tag=document.getElementById('mtag_'+i);
-  if(man){tag.style.display='block';tag.innerHTML='manual \u2715';}else tag.style.display='none';});
+  if(man){tag.style.display='block';tag.innerHTML='manual ✕';}else tag.style.display='none';});
  BATS.forEach(n=>{const m=M[n],v=liveVal(n),bd=propBands(n,override),d=dpB(m),out=(v<m.ymin-1e-6||v>m.ymax+1e-6);
-  const rv=document.getElementById('rv_'+n);if(rv)rv.innerHTML='<span style="color:'+(out?'var(--amber)':'inherit')+'">'+fmt(v,d)+'</span> <span class="ci">\u00b1 '+fmt(bd.ci,d)+' '+m.unit+'</span>'+specTag(n);
-  const r2=document.getElementById('r2_'+n);if(r2){r2.textContent='R\u00b2 '+m.r2.toFixed(2);r2.className='r2 '+r2class(m.r2);}});
+  const rv=document.getElementById('rv_'+n);if(rv)rv.innerHTML='<span style="color:'+(out?'var(--amber)':'inherit')+'">'+fmt(v,d)+'</span> <span class="ci">± '+fmt(bd.ci,d)+' '+esc(m.unit)+'</span>'+specTag(n);
+  const r2=document.getElementById('r2_'+n);if(r2){r2.textContent='R² '+m.r2.toFixed(2);r2.className='r2 '+r2class(m.r2);}});
 }
 
 /* ---- predicted-outputs card ---- */
@@ -389,8 +417,8 @@ function cardItem(label,val,ci,unit,dec,cls,man,mn,mx){
  const frac=Math.max(0,Math.min(1,(val-mn)/((mx-mn)||1)));
  const col=man?'var(--amber)':(cls==='bat'?'var(--bat)':'var(--eol)');
  return '<div class="tcc '+cls+(man?' man':'')+'">'+(man?'<span class="man-tag">manual</span>':'')
-  +'<div class="tn">'+label+'</div><div class="tv">'+fmt(val,dec)+'</div>'
-  +'<div class="tci">'+(man?'set exactly':'\u00b1 '+fmt(ci,dec)+' '+unit)+'</div>'
+  +'<div class="tn">'+esc(label)+'</div><div class="tv">'+fmt(val,dec)+'</div>'
+  +'<div class="tci">'+(man?'set exactly':'± '+fmt(ci,dec)+' '+esc(unit))+'</div>'
   +'<div class="tbar"><i style="left:calc('+(frac*100).toFixed(1)+'% - 1px);background:'+col+'"></i></div></div>';
 }
 function renderCard(){
@@ -405,51 +433,69 @@ function renderCard(){
 /* ---- BOTTOM PANEL ---- */
 function buildFlow(){const f=document.getElementById('flow');let h='';
  STEPS.forEach((s,si)=>{ if(si>0)h+='<div class="farrow">&#8594;</div>';
-  h+='<div class="fbox'+(si===activeStep?' active':'')+'" data-step="'+si+'"><div class="fi">STEP '+(si+1)+'</div><div class="ft">'+s.name+'</div><div class="fgz">'+(STEPGIST[s.name]||'')+'</div></div>';});
+  h+='<div class="fbox'+(si===activeStep?' active':'')+'" data-step="'+si+'"><div class="fi">STEP '+(si+1)+'</div><div class="ft">'+esc(s.name)+'</div><div class="fgz">'+esc(STEPGIST[s.name]||'')+'</div></div>';});
  f.innerHTML=h;
  f.querySelectorAll('.fbox').forEach(b=>b.addEventListener('click',()=>{activeStep=+b.dataset.step;buildFlow();buildStepGrid();}));
 }
+// upstream producer columns feeding this step's gauges (not the step's own setpoints)
+function stepUpstream(s){const seen=new Set(s.params),extra=[];s.gauges.forEach(n=>M[n].factors.forEach(c=>{ if(!FACSET.has(c)&&PRODUCER[c]!==undefined&&!seen.has(c)){seen.add(c);extra.push(c);} }));return extra;}
+function producerLabel(col){const p=PRODUCER[col];return (p&&M[p])?M[p].response:shortLabel(col);}
 function buildStepGrid(){const s=STEPS[activeStep],g=document.getElementById('stepgrid');
  document.getElementById('stepTitle').textContent=s.name;
- document.getElementById('stepCap').textContent='inline gauges at this step vs its equipment setpoints';
+ document.getElementById('stepCap').textContent='inline gauges at this step vs its setpoints (upstream inputs shown read-only)';
  const note=document.getElementById('stepNote'); if(s.note){note.style.display='block';note.textContent=s.note;}else note.style.display='none';
+ const extra=stepUpstream(s);
  let th='<thead><tr class="fac"><th class="corner f"><div class="axwrap"><div class="axc" style="color:var(--mut)">Process parameter &#9656;</div><div class="axr" style="color:var(--inline)">&#9662; Inline gauge</div></div></th>';
  s.params.forEach((p,i)=>{const f=FAC[p];
-  th+='<th class="fhead"><div class="fn">'+f.label+'</div><div class="fv" id="pfv_'+i+'"></div><div class="fu">'+f.unit+'</div>'
+  th+='<th class="fhead"><div class="fn">'+esc(f.label)+'</div><div class="fv" id="pfv_'+i+'"></div><div class="fu">'+esc(f.unit)+'</div>'
    +'<input type="range" id="psl_'+i+'" min="'+f.min+'" max="'+f.max+'" step="'+((f.max-f.min)/200)+'" value="'+state[p]+'" style="width:100%;height:3px;accent-color:var(--inline);margin-top:5px">'
    +'<div class="fr"><span>'+fmt(f.min,f.dec)+'</span><span>'+fmt(f.max,f.dec)+'</span></div></th>';});
+ extra.forEach((c,j)=>{const ax=xr(c),m=M[PRODUCER[c]],lc=LAYERCOL[(m&&m.layer)||1];
+  th+='<th class="fhead up"><div class="fn" style="color:'+lc+'">'+esc(producerLabel(c))+'</div><div class="fv" id="ufv_'+j+'"></div><div class="fu">'+esc((m&&m.unit)||'')+'</div>'
+   +'<div class="uptag">upstream &#183; read-only</div>'
+   +'<div class="fr"><span>'+fmt(ax[0],2)+'</span><span>'+fmt(ax[1],2)+'</span></div></th>';});
  th+='</tr></thead>';
  let tb='<tbody>';
  s.gauges.forEach(n=>{const m=M[n];
-  tb+='<tr><td class="rl"><div class="rn">'+m.response+'</div><div class="rv" id="grv_'+n+'"></div>'
-   +'<div class="meta"><span class="r2" id="gr2_'+n+'"></span><span class="yr">obs '+fmt(m.ymin,dpB(m))+'\u2013'+fmt(m.ymax,dpB(m))+'</span></div></td>';
+  tb+='<tr><td class="rl"><div class="rn">'+esc(m.response)+'</div><div class="rv" id="grv_'+n+'"></div>'
+   +'<div class="meta"><span class="r2" id="gr2_'+n+'"></span><span class="yr">obs '+fmt(m.ymin,dpB(m))+'–'+fmt(m.ymax,dpB(m))+'</span>'+fitBadge(m)+'</div></td>';
   s.params.forEach((p,i)=>{const on=m.factors.indexOf(p)>=0;
    tb+='<td class="cell '+(on?'':'empty')+'" data-g="'+n+'" data-p="'+i+'">'+(on?'<div class="pl"><svg class="tr" id="sg_'+n+'_'+i+'" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"></svg></div>':'')+'</td>';});
+  extra.forEach((c,j)=>{const on=m.factors.indexOf(c)>=0;
+   tb+='<td class="cell up '+(on?'':'empty')+'" data-g="'+n+'" data-u="'+j+'">'+(on?'<div class="pl"><svg class="tr" id="ug_'+n+'_'+j+'" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"></svg></div>':'')+'</td>';});
   tb+='</tr>';});
  g.innerHTML=th+tb+'</tbody>';
  s.params.forEach((p,i)=>{document.getElementById('psl_'+i).addEventListener('input',e=>{state[p]=parseFloat(e.target.value);override={};updateClearBtn();redrawAll();});});
- wireStepDrag();drawStep();
+ wireStepDrag(extra);drawStep(extra);
 }
-function wireStepDrag(){const s=STEPS[activeStep],g=document.getElementById('stepgrid'),tip=document.getElementById('tip');
- g.querySelectorAll('td.cell:not(.empty)').forEach(td=>{const n=td.dataset.g,i=+td.dataset.p,p=s.params[i],f=FAC[p];
+function wireStepDrag(extra){const s=STEPS[activeStep],g=document.getElementById('stepgrid'),tip=document.getElementById('tip');
+ g.querySelectorAll('td.cell[data-p]:not(.empty)').forEach(td=>{const n=td.dataset.g,i=+td.dataset.p,p=s.params[i],f=FAC[p];
   const toVal=x=>{const sv=td.querySelector('svg'),r=(sv||td).getBoundingClientRect(),w=r.width||W,vbx=(x-r.left)/w*W;return f.min+Math.max(0,Math.min(1,(vbx-PADX)/(W-2*PADX)))*(f.max-f.min);};
   let drag=false;
   td.addEventListener('pointerdown',e=>{drag=true;td.setPointerCapture(e.pointerId);state[p]=toVal(e.clientX);override={};updateClearBtn();redrawAll();});
   td.addEventListener('pointermove',e=>{const m=M[n],x=toVal(e.clientX);
    const held=m.factors.map(c=> c===p?x:resolve(c,state,override)),yv=predict(m,held),bd=cellBands(m,held);
    tip.style.opacity=1;tip.style.left=(e.clientX+13)+'px';tip.style.top=(e.clientY+13)+'px';
-   tip.innerHTML='<span style="color:'+LAYERCOL[m.layer]+'">'+m.response+'</span> = <b>'+fmt(yv,dpB(m))+'</b> \u00b1'+fmt(bd.ci,dpB(m))+' '+m.unit+'<br><span style="color:#5E6C7D">'+f.label+' = '+fmt(x,f.dec)+' '+f.unit+'</span>';
+   tip.innerHTML='<span style="color:'+LAYERCOL[m.layer]+'">'+esc(m.response)+'</span> = <b>'+fmt(yv,dpB(m))+'</b> ±'+fmt(bd.ci,dpB(m))+' '+esc(m.unit)+'<br><span style="color:#5E6C7D">'+esc(f.label)+' = '+fmt(x,f.dec)+' '+esc(f.unit)+'</span><br><span style="color:#94A2B3">'+esc(fitFormText(m,p))+'</span>';
    if(drag){state[p]=x;override={};updateClearBtn();redrawAll();}});
   td.addEventListener('pointerup',()=>drag=false);
   td.addEventListener('pointerleave',()=>tip.style.opacity=0);});
+ // upstream (read-only) cells: hover shows the value + fit form, but no drag
+ g.querySelectorAll('td.cell[data-u]:not(.empty)').forEach(td=>{const n=td.dataset.g,j=+td.dataset.u,c=extra[j],m=M[n],pm=M[PRODUCER[c]];
+  td.addEventListener('pointermove',e=>{const x=colCenter(c),yv=liveVal(n),bd=cellBands(m,m.factors.map(k=>resolve(k,state,override)));
+   tip.style.opacity=1;tip.style.left=(e.clientX+13)+'px';tip.style.top=(e.clientY+13)+'px';
+   tip.innerHTML='<span style="color:'+LAYERCOL[m.layer]+'">'+esc(m.response)+'</span> = <b>'+fmt(yv,dpB(m))+'</b> ±'+fmt(bd.ci,dpB(m))+' '+esc(m.unit)+'<br><span style="color:'+LAYERCOL[(pm&&pm.layer)||1]+'">'+esc(producerLabel(c))+' = '+fmt(x,pm?dpB(pm):2)+' '+esc((pm&&pm.unit)||'')+' <i>(upstream)</i></span><br><span style="color:#94A2B3">'+esc(fitFormText(m,c))+'</span>';});
+  td.addEventListener('pointerleave',()=>tip.style.opacity=0);});
 }
-function drawStep(){const s=STEPS[activeStep];
- s.gauges.forEach(n=>s.params.forEach((p,i)=>{ if(M[n].factors.indexOf(p)>=0)drawCell('sg_'+n+'_'+i,n,p); }));
+function drawStep(extra){const s=STEPS[activeStep];extra=extra||stepUpstream(s);
+ s.gauges.forEach(n=>{s.params.forEach((p,i)=>{ if(M[n].factors.indexOf(p)>=0)drawCell('sg_'+n+'_'+i,n,p); });
+  extra.forEach((c,j)=>{ if(M[n].factors.indexOf(c)>=0)drawCell('ug_'+n+'_'+j,n,c); });});
  s.params.forEach((p,i)=>{const el=document.getElementById('pfv_'+i);if(el)el.textContent=fmt(state[p],FAC[p].dec);
   const sl=document.getElementById('psl_'+i);if(sl&&Math.abs(parseFloat(sl.value)-state[p])>1e-9)sl.value=state[p];});
+ extra.forEach((c,j)=>{const el=document.getElementById('ufv_'+j);if(el){const pm=M[PRODUCER[c]];el.textContent=fmt(colCenter(c),pm?dpB(pm):2);}});
  s.gauges.forEach(n=>{const m=M[n],v=liveVal(n),d=dpB(m),out=(v<m.ymin-1e-6||v>m.ymax+1e-6),xv=m.factors.map(c=>resolve(c,state,override)),bd=cellBands(m,xv);
-  const rv=document.getElementById('grv_'+n);if(rv)rv.innerHTML='<span style="color:'+(out?'var(--amber)':'inherit')+'">'+fmt(v,d)+'</span> <span class="ci">\u00b1 '+fmt(bd.ci,d)+' '+m.unit+'</span>'+specTag(n);
-  const r2=document.getElementById('gr2_'+n);if(r2){r2.textContent='R\u00b2 '+m.r2.toFixed(2);r2.className='r2 '+r2class(m.r2);}});
+  const rv=document.getElementById('grv_'+n);if(rv)rv.innerHTML='<span style="color:'+(out?'var(--amber)':'inherit')+'">'+fmt(v,d)+'</span> <span class="ci">± '+fmt(bd.ci,d)+' '+esc(m.unit)+'</span>'+specTag(n);
+  const r2=document.getElementById('gr2_'+n);if(r2){r2.textContent='R² '+m.r2.toFixed(2);r2.className='r2 '+r2class(m.r2);}});
 }
 function redrawAll(){redrawTop();drawStep();}
 
@@ -472,7 +518,7 @@ function respLabel(val){const a=val.split(':');return a[0]==='mat'?MATLAB[+a[1]]
 function respUnit(val){const a=val.split(':');return a[0]==='mat'?matUnit(MATS[+a[1]]):M[a[1]].unit;}
 function respDec(val){const a=val.split(':');return a[0]==='mat'?matDec(MATS[+a[1]]):dpB(M[a[1]]);}
 const skLever=document.getElementById('skLever');
-function fillLevers(){const mn=respModel(skResp.value);skLever.innerHTML='';Array.from(CHAIN[mn]).forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=FAC[c].group+' \u00b7 '+FAC[c].label;skLever.appendChild(o);});
+function fillLevers(){const mn=respModel(skResp.value);skLever.innerHTML='';Array.from(CHAIN[mn]).forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=FAC[c].group+' · '+FAC[c].label;skLever.appendChild(o);});
  document.getElementById('skTarget').value=valOf(mn,state).toFixed(2);}
 skResp.addEventListener('change',fillLevers);
 document.getElementById('skSolve').addEventListener('click',()=>{const mn=respModel(skResp.value),lev=skLever.value,f=FAC[lev],T=parseFloat(document.getElementById('skTarget').value),v0=state[lev],d=(f.max-f.min)*1e-3||1e-3;
@@ -480,19 +526,19 @@ document.getElementById('skSolve').addEventListener('click',()=>{const mn=respMo
  if(Math.abs(slope)<1e-9){res.style.display='block';res.innerHTML='<span class="bad">That setpoint has no modeled effect on '+rl+'. Pick a different lever.</span>';return;}
  let req=v0+(T-y0)/slope;const clip=req<f.min||req>f.max;req=Math.max(f.min,Math.min(f.max,req));
  const yAt=valOf(mn,Object.assign({},state,{[lev]:req}));res.style.display='block';
- res.innerHTML='<span class="k">Set</span> <b>'+f.group+' \u00b7 '+f.label+'</b> <span class="k">to</span> <b>'+fmt(req,f.dec)+' '+f.unit+'</b> <span class="k">(range '+fmt(f.min,f.dec)+'\u2013'+fmt(f.max,f.dec)+')</span><br>'
-  +'<span class="k">predicted '+rl+'</span> \u2192 <b>'+fmt(yAt,respDec(skResp.value))+'</b> '+respUnit(skResp.value)+' '+(clip?'<span class="bad">\u26a0 target out of reach \u2014 clamped</span>':'<span class="ok">\u2713 reachable</span>')
+ res.innerHTML='<span class="k">Set</span> <b>'+f.group+' · '+f.label+'</b> <span class="k">to</span> <b>'+fmt(req,f.dec)+' '+f.unit+'</b> <span class="k">(range '+fmt(f.min,f.dec)+'–'+fmt(f.max,f.dec)+')</span><br>'
+  +'<span class="k">predicted '+rl+'</span> → <b>'+fmt(yAt,respDec(skResp.value))+'</b> '+respUnit(skResp.value)+' '+(clip?'<span class="bad">⚠ target out of reach — clamped</span>':'<span class="ok">✓ reachable</span>')
   +'<br><button id="skApply" style="margin-top:9px">Apply to recipe</button>';
  document.getElementById('skApply').onclick=()=>{state[lev]=req;override={};updateClearBtn();ps.value='';
   const si=STEPS.findIndex(s=>s.params.indexOf(lev)>=0);if(si>=0){activeStep=si;buildFlow();buildStepGrid();}redrawAll();};});
 
 /* ---- footer + render ---- */
-const FOOT_DEFAULT='Two linked panels. The lower <b>process panel</b> is the line you tune — pick a step, move its equipment setpoints, and the change cascades forward (gauge → material property → outcome), keeping the upper <b>outcome panel</b> and the predicted-output card in sync. Dragging a material axis is a downstream <b>what-if</b> (marked “manual”) that leaves the recipe untouched. Inside a chart the inner band is the 95% confidence interval, the dashed band the 95% prediction interval, and dots are your lots as partial residuals; in the card and row readouts the ± is the recipe-level uncertainty propagated through the cascade (delta method). Models are fit by ordinary least squares from your uploaded lots.';
+const FOOT_DEFAULT='Two linked panels. The lower <b>process panel</b> is the line you tune — pick a step, move its equipment setpoints, and the change cascades forward (gauge → material property → outcome), keeping the upper <b>outcome panel</b> and the predicted-output card in sync. Dragging a material axis is a downstream <b>what-if</b> (marked “manual”) that leaves the recipe untouched. Each model is fit by ordinary least squares, linear in its features — where a ground truth is non-linear it is fit and drawn in its linearizing parameter (√x, a hinge, a saturating term…), shown as the “ƒ fit:” note. Inside a chart the inner band is the 95% confidence interval, the dashed band the 95% prediction interval, and dots are your lots as partial residuals; the row ± is the recipe-level uncertainty propagated through the cascade (delta method). Cpk is reported <b>per grade family</b> (worst family shown; hover for the pooled / LFP / LMFP breakdown), because a pooled Cpk over a bimodal LFP+LMFP dataset is misleading.';
 function renderB(newB){ if(!newB||!newB.models||!newB.factors)return; B=newB; deriveFromB();
  const sub=document.getElementById('subline'); if(sub)sub.textContent=((B.meta&&B.meta.domain)?B.meta.domain+' · ':'')+(B.rawG?B.rawG.length:0)+' lots';
  fillPresets(); buildTopGrid(); buildFlow(); buildStepGrid();
  const g0=(B.grades&&B.grades.length)?B.grades[0]:''; applyPreset(g0); ps.value=g0; fillSeek(); fillLevers(); updateClearBtn();
- document.getElementById('foot').innerHTML=(B.meta&&B.meta.note?('<b>'+B.meta.note+'</b> '):'')+FOOT_DEFAULT; }
+ document.getElementById('foot').innerHTML=(B.meta&&B.meta.note?('<b>'+esc(B.meta.note)+'</b> '):'')+FOOT_DEFAULT; }
 window.addEventListener('message',function(e){ if(e.data&&e.data.type==='profiler-data'&&e.data.B){ try{renderB(e.data.B);}catch(err){console.error('profiler render error',err);} } });
 document.getElementById('foot').textContent='Waiting for a dataset…';
 if(window.B&&window.B.models) renderB(window.B);
