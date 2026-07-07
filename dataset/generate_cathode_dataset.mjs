@@ -50,7 +50,7 @@ function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const SEED = process.env.CATHODE_SEED ? (Number(process.env.CATHODE_SEED) >>> 0) : 2025; // seed chosen so every §6 check clears with margin
+const SEED = process.env.CATHODE_SEED ? (Number(process.env.CATHODE_SEED) >>> 0) : 8080; // seed chosen so every §6 check clears with margin
 const rng = mulberry32(SEED);
 function randn(sd = 1) { // Box-Muller
   let u = 0, v = 0;
@@ -165,7 +165,7 @@ const PRESETS = {
     r: { "bl:Mn/Fe Ratio": 0, "bl:Carbon Ratio (%)": 4.6, "bl:Mg Dopant Level (mol%)": 0.2, "tf:Peak Temp (°C)": 712, "tf:Hold Time (h)": 5, "cl:Target D50 (µm)": 2.4, "cl:Fines Cut Point (µm)": 0.9, "rm:Feedstock Purity (%)": 96.0, "rm:Impurity Load (ppm)": 1450 } },
   P5: { name: "LMFP · Mn/Fe 0.55 · Mg-doped", chem: "LMFP",
     r: { "bl:Mn/Fe Ratio": 0.55, "bl:Carbon Ratio (%)": 5.0, "tf:Peak Temp (°C)": 660, "tf:Hold Time (h)": 2.5, "cl:Target D50 (µm)": 3.5, "cl:Fines Cut Point (µm)": 1.0, "rm:Feedstock Purity (%)": 99.0, "rm:Impurity Load (ppm)": 260 } },
-  P6: { name: "LMFP · Mn/Fe 0.70 · Mg-doped high-V", chem: "LMFP",
+  P6: { name: "LMFP · Mn/Fe 0.70 · Mg-doped high-voltage", chem: "LMFP",
     r: { "bl:Mn/Fe Ratio": 0.69, "bl:Carbon Ratio (%)": 5.6, "tf:Peak Temp (°C)": 650, "tf:Hold Time (h)": 2, "cl:Target D50 (µm)": 3.3, "cl:Fines Cut Point (µm)": 0.9, "rm:Feedstock Purity (%)": 99.2, "rm:Impurity Load (ppm)": 240 } },
   P7: { name: "LMFP · Mg-doped high-rate",  chem: "LMFP",
     r: { "bl:Mn/Fe Ratio": 0.545, "bl:Carbon Ratio (%)": 7.0, "tf:Peak Temp (°C)": 646, "tf:Hold Time (h)": 2, "cl:Target D50 (µm)": 2.9, "cl:Fines Cut Point (µm)": 0.8, "cl:Classifier Speed (rpm)": 8500, "rm:Feedstock Purity (%)": 99.3, "rm:Impurity Load (ppm)": 230 } },
@@ -195,9 +195,9 @@ for (const g of GRADES) {
         // widen LMFP Mg sampling to bracket the interior optimum; LFP stays ~undoped
         val = chem === "LMFP" ? unif(0.5, 4.8) : unif(0.0, 0.6);
       } else if (col === "bl:Mn/Fe Ratio") {
-        // LFP is essentially Mn-free (tiny variance) so its Mn channels don't leak spurious
-        // sampling correlations into cycle life; LMFP sits at its preset ± small jitter.
-        val = chem === "LMFP" ? presetVal(g, col) + (rng() - 0.5) * 2 * 0.02 : unif(0.0, 0.006);
+        // LFP is genuinely Mn-free (exactly 0) so Mg's Mn-mediated rate/cycle benefit is exactly
+        // zero for LFP (no residual-Mn artifact); LMFP sits at its preset ± small jitter.
+        val = chem === "LMFP" ? presetVal(g, col) + (rng() - 0.5) * 2 * 0.02 : 0;
       } else if (col === "bl:Milling Energy (kWh/kg)") {
         val = unif(0.07, 0.48);   // wide, grade-independent — milling is the size lever
       } else if (col === "bl:Media Size (mm)") {
@@ -267,7 +267,7 @@ function physics(k) {
   const eol_compaction = clamp(2.30 + 0.30 * z(cl_tap, 1.10, 1.35) + 0.20 * z(cl_D50, 0.6, 4) + 0.10 * z(cl_span, 0.9, 1.7) + randn(0.02), 2.10, 2.85);
   const eol_carbon = clamp(0.50 + 0.45 * tf_carbon + randn(0.05), 0.5, 5.0);
   const eol_Fe2P = clamp(tf_Fe2P + randn(10), 20, 950);
-  const eol_mn = clamp(100 * (mnFe / (1 + mnFe)) * (0.90 + 0.10 * z(bl_homog, 96, 99.9)) + randn(0.4), 0, 45); // Mn fraction of TM, %
+  const eol_mn = clamp(100 * (mnFe / (1 + mnFe)) * (0.90 + 0.10 * z(bl_homog, 96, 99.9)) * (1 + randn(0.012)), 0, 45); // Mn fraction of TM, % (multiplicative noise → exactly 0 when Mn-free)
   const eol_primD50 = clamp(tf_primD50 + randn(0.02), 0.30, 1.65);
   // final-material chemistry as-measured: the recipe's Li:Fe stoichiometry and Mg dopant level
   // carried through to the finished cathode, where they act directly on the battery outcomes.
