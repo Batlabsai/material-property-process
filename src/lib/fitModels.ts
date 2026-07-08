@@ -22,6 +22,8 @@ export interface SchemaCol {
   max?: number;
   dec?: number;
   dependsOn?: string[];
+  /** optional transformed-feature list the fit is linear in (else falls back to dependsOn) */
+  transforms?: string[];
 }
 export interface SpecLimit { target: number; LSL: number; USL: number }
 export interface DatasetInput {
@@ -32,6 +34,8 @@ export interface DatasetInput {
   gradeMeta?: Record<string, { name?: string; chem?: string }>;
   gradeColors?: Record<string, string>;
   meta?: Record<string, any>;
+  /** per-stage annotation strings surfaced in the profiler (B.notes) */
+  notes?: Record<string, string>;
 }
 export interface BuildResult { B: any; warnings: string[] }
 
@@ -94,6 +98,57 @@ export function fitOLS(factorCols: number[][], y: number[]): any | null {
   const r2 = sst > 0 ? Math.max(0, 1 - sse / sst) : 0;
   const rmse = Math.sqrt(sse / n);
   return { coef, XtXinv, s, r2, RMSE: rmse, df, tcrit: tcrit(df), ymin: Math.min(...y), ymax: Math.max(...y) };
+}
+
+/* ---- feature engine (transforms) — behaviour-identical to the generator + profilers ---- *
+ * A response's fit is linear-in-parameters once each raw factor passes through its feature
+ * (identity / sqrt / hinge / satexp / powz / prod). Plain workbooks (no Transforms column)
+ * use identity features and behave exactly as before.                                       */
+type Range = (col: string) => [number, number] | null;
+export type Feature = any;
+function splitTop(s: string): string[] { // split on top-level commas, respecting parentheses
+  const out: string[] = []; let d = 0, cur = "";
+  for (const ch of s) {
+    if (ch === "(") d++; else if (ch === ")") d--;
+    if (ch === "," && d === 0) { out.push(cur); cur = ""; } else cur += ch;
+  }
+  if (cur.trim() !== "") out.push(cur);
+  return out.map((x) => x.trim()).filter((x) => x.length);
+}
+function parseUnary(str: string, range: Range): Feature {
+  str = str.trim();
+  const m = str.match(/^([a-zA-Z]+)\((.*)\)$/);
+  if (!m) return { op: "id", col: str };
+  const fn = m[1].toLowerCase(), a = splitTop(m[2]);
+  if (fn === "sqrt") return { op: "sqrt", col: a[0] };
+  if (fn === "hinge") return { op: "hinge", col: a[0], k: parseFloat(a[1]) };
+  if (fn === "satexp") return { op: "satexp", col: a[0], tau: parseFloat(a[1]) };
+  if (fn === "powz") { const r = range(a[0]) || [0, 1]; return { op: "powz", col: a[0], p: parseFloat(a[1]), min: r[0], max: r[1] }; }
+  return { op: "id", col: str };
+}
+export function parseFeature(str: string, range: Range): Feature {
+  str = str.trim();
+  const m = str.match(/^prod\((.*)\)$/i);
+  if (m) { const a = splitTop(m[1]); return { op: "prod", a: parseUnary(a[0], range), b: parseUnary(a[1], range) }; }
+  return parseUnary(str, range);
+}
+export const parseFeatures = (list: string[], range: Range): Feature[] => list.map((s) => parseFeature(s, range));
+function evalUnary(f: Feature, g: (c: string) => number): number {
+  const x = g(f.col);
+  if (f.op === "id") return x;
+  if (f.op === "sqrt") return Math.sqrt(Math.max(0, x));
+  if (f.op === "hinge") return Math.max(0, x - f.k);
+  if (f.op === "satexp") return 1 - Math.exp(-x / f.tau);
+  if (f.op === "powz") { let zz = (x - f.min) / ((f.max - f.min) || 1); zz = zz < 0 ? 0 : zz > 1 ? 1 : zz; return Math.pow(zz, f.p); }
+  return x;
+}
+export const evalFeature = (f: Feature, g: (c: string) => number): number => (f.op === "prod" ? evalUnary(f.a, g) * evalUnary(f.b, g) : evalUnary(f, g));
+/** unique RAW columns a feature list references, in first-appearance order (cascade factors) */
+export function featureFactors(feats: Feature[]): string[] {
+  const seen = new Set<string>(), out: string[] = [];
+  const add = (c: string) => { if (!seen.has(c)) { seen.add(c); out.push(c); } };
+  feats.forEach((f) => { if (f.op === "prod") { add(f.a.col); add(f.b.col); } else add(f.col); });
+  return out;
 }
 
 /* ------------------------------- helpers ------------------------------- */
@@ -167,6 +222,12 @@ export function buildWindowB(data: DatasetInput): BuildResult {
     if (L === 2) return respByLayer(1);
     return respByLayer(2); // L3 ← all L2
   };
+  // Setup Min/Max for powz normalization (params carry them; else fall back to data range).
+  const rangeFn: Range = (c) => {
+    if (factors[c]) return [factors[c].min, factors[c].max];
+    const vals = (colData[c]?.filter((v) => v != null) as number[]) || [];
+    return vals.length ? [Math.min(...vals), Math.max(...vals)] : null;
+  };
 
   /* fit every response model */
   const models: Record<string, any> = {};
@@ -179,23 +240,38 @@ export function buildWindowB(data: DatasetInput): BuildResult {
   }
 
   for (const r of responses) {
-    const facs = factorsFor(r);
-    // rows where y and all factors are numeric
+    // features (transformed) drive the design matrix; facs are the unique RAW columns
+    // they reference (kept for cascade wiring: resolve/chainOf/propagate/recipe solver).
+    let features: Feature[], facs: string[];
+    if (r.transforms && r.transforms.length) {
+      features = parseFeatures(r.transforms, rangeFn);
+      facs = featureFactors(features);
+      const unknown = facs.filter((c) => !colExists.has(c) || c === r.column);
+      if (unknown.length) {
+        warnings.push(`Response "${r.column}" transform references unknown column(s) ${unknown.join(", ")} — using plain dependencies.`);
+        facs = factorsFor(r);
+        features = facs.map((c) => ({ op: "id", col: c }));
+      }
+    } else {
+      facs = factorsFor(r);
+      features = facs.map((c) => ({ op: "id", col: c }));
+    }
+    // rows where y and all raw factors are numeric
     const idx: number[] = [];
     for (let k = 0; k < rows.length; k++) {
       if (colData[r.column][k] == null) continue;
       if (facs.some((f) => colData[f][k] == null)) continue;
       idx.push(k);
     }
-    if (idx.length < facs.length + 2) { warnings.push(`Response "${r.column}" has too few complete rows (${idx.length}) for ${facs.length} inputs — skipped.`); continue; }
+    if (idx.length < features.length + 2) { warnings.push(`Response "${r.column}" has too few complete rows (${idx.length}) for ${features.length} features — skipped.`); continue; }
     const y = idx.map((k) => colData[r.column][k] as number);
-    const factorCols = facs.map((f) => idx.map((k) => colData[f][k] as number));
-    const fit = fitOLS(factorCols, y);
+    const designCols = features.map((f) => idx.map((k) => evalFeature(f, (c) => colData[c][k] as number)));
+    const fit = fitOLS(designCols, y);
     if (!fit) { warnings.push(`Response "${r.column}" could not be fit (collinear or too few rows) — skipped.`); continue; }
     models[r.column] = {
       name: r.column, response: r.column, label: r.column, unit: r.unit || "",
       layer: r.layer || 1, stage: r.stage || "", group: r.group || r.stage || "",
-      factors: facs, ...fit,
+      factors: facs, features, ...fit,
     };
     rawY[r.column] = rows.map((k) => (isNum(k[r.column]) ? num(k[r.column]) : (null as any)));
   }
@@ -203,10 +279,12 @@ export function buildWindowB(data: DatasetInput): BuildResult {
   /* producer maps + rawX */
   const inline_of: Record<string, string> = {};
   const eol_of: Record<string, string> = {};
+  const bat_of: Record<string, string> = {}; // layer-3 producers (Energy density → Volumetric, etc.)
   for (const r of responses) {
     if (!models[r.column]) continue;
     if ((r.layer || 1) === 1) inline_of[r.column] = r.column;
     else if (r.layer === 2) eol_of[r.column] = r.column;
+    else if (r.layer === 3) bat_of[r.column] = r.column;
   }
   const rawX: Record<string, number[]> = {};
   for (const c of factspec) rawX[c] = rows.map((r) => (isNum(r[c]) ? num(r[c]) : (null as any)));
@@ -222,24 +300,48 @@ export function buildWindowB(data: DatasetInput): BuildResult {
     }
   }
 
-  /* control limits + Cp/Cpk from the fitted lot scatter */
+  /* control limits + Cp/Cpk PER GRADE FAMILY — pooled Cpk is misleading for a bimodal
+   * LFP+LMFP dataset (it inflates σ and mis-centers the mean), so we also compute LFP /
+   * LMFP separately and surface the WORST family in the profiler.                        */
+  const chemOf = (g: string) => String((data.gradeMeta?.[g]?.chem) || "").toUpperCase();
+  const mnfeCol = colData["Mn/Fe Ratio"];
+  const famOf = (k: number): string | null => {
+    const c = chemOf(rawG[k]);
+    if (c === "LFP" || c === "LMFP") return c;
+    if (mnfeCol && mnfeCol[k] != null) return (mnfeCol[k] as number) > 0.3 ? "LMFP" : "LFP";
+    return null;
+  };
+  const famStat = (vals: number[], d: SpecLimit) => {
+    const n = vals.length;
+    const mean = vals.reduce((s, v) => s + v, 0) / n;
+    const sd = Math.sqrt(vals.reduce((s, v) => s + (v - mean) ** 2, 0) / Math.max(1, n - 1)) || 1e-9;
+    const Cpk = r2(Math.min((d.USL - mean) / (3 * sd), (mean - d.LSL) / (3 * sd)));
+    const Cp = r2((d.USL - d.LSL) / (6 * sd));
+    const outOfSpec = vals.filter((v) => v < d.LSL || v > d.USL).length;
+    return { mean: r3(mean), sd: r3(sd), Cp, Cpk, outOfSpec, n };
+  };
   const limits: Record<string, any> = {};
   if (data.limits) {
-    for (const [col, d] of Object.entries(data.limits)) {
-      const vals = (colData[col]?.filter((v) => v != null) as number[]) || [];
-      if (vals.length < 2) continue;
-      const mean = vals.reduce((s, v) => s + v, 0) / vals.length;
-      const sd = Math.sqrt(vals.reduce((s, v) => s + (v - mean) ** 2, 0) / (vals.length - 1)) || 1e-9;
-      const cpk = Math.min((d.USL - mean) / (3 * sd), (mean - d.LSL) / (3 * sd));
-      const cp = (d.USL - d.LSL) / (6 * sd);
-      const outOfSpec = vals.filter((v) => v < d.LSL || v > d.USL).length;
-      limits[col] = { ...d, mean: r3(mean), sd: r3(sd), Cp: r2(cp), Cpk: r2(cpk), outOfSpec, n: vals.length };
+    for (const [colName, d] of Object.entries(data.limits)) {
+      const all = colData[colName]; if (!all) continue;
+      const idxOk = all.map((v, k) => (v != null ? k : -1)).filter((k) => k >= 0);
+      if (idxOk.length < 2) continue;
+      const pooled = famStat(idxOk.map((k) => all[k] as number), d);
+      const fam: Record<string, any> = {};
+      (["LFP", "LMFP"] as const).forEach((F) => {
+        const fv = idxOk.filter((k) => famOf(k) === F).map((k) => all[k] as number);
+        if (fv.length >= 2) fam[F] = famStat(fv, d);
+      });
+      let worst: { fam: string; Cpk: number } | null = null;
+      Object.keys(fam).forEach((F) => { if (!worst || fam[F].Cpk < worst!.Cpk) worst = { fam: F, Cpk: fam[F].Cpk }; });
+      limits[colName] = { ...d, ...pooled, fam, worst };
     }
   }
 
   const B = {
     meta: { lots: rows.length, ...(data.meta || {}) },
-    models, factors, factspec, inline_of, eol_of,
+    models, factors, factspec, inline_of, eol_of, bat_of,
+    notes: data.notes || {},
     rawX, rawY, rawG,
     grades, gradeMeta: data.gradeMeta || {}, gradeColors, presets,
     stages: stagesOrder, limits,

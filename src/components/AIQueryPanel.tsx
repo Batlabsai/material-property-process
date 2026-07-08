@@ -123,8 +123,8 @@ export default function AIQueryPanel({
       full: "We are observing an elevated percentage of fines (<5µm) after the shaping stage. How should we adjust the spheroidization mill rotor speeds and the classifier RPM to maximize active yield while preserving the 1.05 g/cm³ tap density?"
     },
     {
-      q: "Effect of d002 spacing on capacity",
-      full: "Can you explain the exact crystallographic correlation between d002 interplanar spacing (e.g. going from 0.3358nm to 0.3354nm) and the achieved reversible capacity relative to the theoretical limit of 372 mAh/g?"
+      q: "Why Mg doping trades capacity for cycle life",
+      full: "Why does Mg doping trade reversible capacity for cycle life in LMFP, and where is the optimum? Walk me through the mechanism — Mn-site / lattice stabilization that suppresses Mn dissolution versus the direct capacity penalty (~1.5–1.7 mAh/g per mol%) — and how to locate the interior sweet spot between the cycle-life floor and the capacity floor."
     },
     {
       q: "Sulfur contamination in coke feedstock",

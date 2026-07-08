@@ -17,9 +17,9 @@ the company anywhere in the shipped files.**
 
 | File | What it is |
 |------|-----------|
-| `dataset/generate_cathode_dataset.mjs` | Reproducible generator: factor ranges → signed physics → 49 lots → OLS fit → emits the profiler data. |
+| `dataset/generate_cathode_dataset.mjs` | Reproducible generator: factor ranges → signed physics → 84 lots → transform-aware OLS fit → emits the profiler data + `public/cathode_example.json`. |
 | `dataset/verify_cathode_dataset.mjs` | Asserts the emitted `window.B` satisfies the profiler engine contract. |
-| `public/profiler_data_cathode.js` | **Generated.** `window.B` — factors, 3-layer regression cascade, 49 lots, presets, control limits. |
+| `public/profiler_data_cathode.js` | **Generated.** `window.B` — factors, 3-layer regression cascade, 84 lots, presets, per-family control limits, notes. |
 | `public/profiler_cathode.html` | The "Battery Performance" sheet (a copy of `profiler.html` with cathode labels) that renders the above. |
 | `src/data_cathode.ts` | Grades (`CathodeMaterialSpec`), process spine, metrology, canvas nodes, voltage profiles. |
 
@@ -43,7 +43,7 @@ Lower-purity-tolerant, pCAM-free. **No precipitation / precursor stage.**
 | # | Stage | Equipment | LIMS | Notes |
 |---|-------|-----------|------|-------|
 | c0 | Raw feedstock | Gravimetric dosing | `RAW.FEED_INTAKE` | lower-purity / recycled inputs; impurity by ICP; Li:Fe:P (+ Mn/Fe) target |
-| c1 | Blend + carbon | High-shear dry blender | `PROD.BLEND` | C:active ratio; dopant (Nb/Ti/V/Mg) for LMFP; **atomic Mn/Fe homogeneity** |
+| c1 | Blend & mill + carbon | High-shear blender + media mill | `PROD.BLEND` | C:active ratio; **Mg dopant (~1–1.5 mol%)** for LMFP; **milling energy / media size set the primary-size floor**; Mn/Fe homogeneity is a **milling outcome** |
 | c2 | **Thermo-fusion** | Continuous thermal-fusion module | `PROD.FUSION` | olivine ~600–780 °C; carbothermal Fe³⁺→Fe²⁺ + in-situ C; **skips pCAM** |
 | c3 | **Classification** | Jet mill + air classifier | `PROD.CLASSIFY` | **narrow PSD span; fines cut ↔ yield ↔ delithiation capacity** |
 | c4 | De-iron + finish | Magnetic separators | `PROD.FINISH` | magnetic FM to ppb |
@@ -61,9 +61,11 @@ the modelled line.
 | Feedstock Purity | Feedstock | % | 95 | 99.9 | 98 |
 | Impurity Load | Feedstock | ppm | 50 | 2000 | 620 |
 | Li:Fe Ratio | Feedstock | — | 0.98 | 1.06 | 1.01 |
-| Mn/Fe Ratio | Blend | — | 0 | 0.70 | 0.22 |
-| Carbon Ratio | Blend | % | 2 | 10 | 4.6 |
-| Dopant Level | Blend | mol% | 0 | 5 | 1.3 |
+| Mn/Fe Ratio | Blend & Mill | — | 0 | 0.70 | 0.22 |
+| Carbon Ratio | Blend & Mill | % | 2 | 10 | 4.6 |
+| Mg Dopant Level | Blend & Mill | mol% | 0 | 5 | 1.3 |
+| Milling Energy | Blend & Mill | kWh/kg | 0.05 | 0.5 | 0.25 |
+| Media Size | Blend & Mill | mm | 0.3 | 1.0 | 0.6 |
 | Peak Temp | Thermo-Fusion | °C | 600 | 780 | 702 |
 | Hold Time | Thermo-Fusion | h | 1 | 8 | 3.9 |
 | Ramp Rate | Thermo-Fusion | °C/min | 2 | 15 | 7 |
@@ -87,18 +89,22 @@ the modelled line.
 
 ## 4. Material grades (`CathodeMaterialSpec`)
 
-| Grade | Chem | D50 µm | Comp g/cm³ | BET m²/g | C wt% | Cap mAh/g | ICE % | Avg V | Energy Wh/kg | Cycle | Mn/Fe |
-|-------|------|--------|-----------|----------|-------|-----------|-------|-------|--------------|-------|-------|
-| MI-LFP-Std | LFP | 1.3 | 2.42 | 9.0 | 1.4 | 157 | 94.2 | 3.42 | 537 | 5000 | 0 |
-| MI-LFP-HC | LFP | 2.6 | 2.62 | 7.0 | 1.2 | 158 | 94.6 | 3.42 | 543 | 5500 | 0 |
-| MI-LFP-HR | LFP | 0.9 | 2.30 | 16.0 | 3.4 | 155 | 92.0 | 3.41 | 529 | 4000 | 0 |
-| MI-LFP-Eco | LFP | 1.3 | 2.40 | 9.5 | 1.6 | 154 | 93.4 | 3.42 | 527 | 4200 | 0 |
-| MI-LMFP-55 | LMFP | 1.2 | 2.35 | 12.0 | 2.6 | 152 | 92.5 | 3.85 | 600 | 3000 | 0.55 |
-| MI-LMFP-70 | LMFP | 1.0 | 2.33 | 13.5 | 3.0 | 150 | 91.8 | 3.95 | 620 | 2500 | 0.70 |
-| MI-LMFP-HR | LMFP | 0.9 | 2.32 | 15.0 | 3.6 | 151 | 91.5 | 3.83 | 605 | 3200 | 0.55 |
+Energy is **cell-level** (Wh/kg gravimetric, Wh/L volumetric ≈ energy × compaction), and the
+LMFP grades are **Mg-doped** (≈1–1.5 mol%, the interior cycle-life optimum) with an average
+voltage ≤ ~3.75 V.
 
-All LFP capacities sit below the 170 mAh/g theoretical; LMFP energy is ~10–20% above LFP
-via the higher average voltage.
+| Grade | Chem | D50 µm | Comp g/cm³ | BET m²/g | C wt% | Cap mAh/g | ICE % | Avg V | Energy Wh/kg | Vol Wh/L | Cycle | Mn/Fe |
+|-------|------|--------|-----------|----------|-------|-----------|-------|-------|--------------|----------|-------|-------|
+| MI-LFP-Std | LFP | 1.3 | 2.42 | 9.0 | 1.4 | 157 | 94.2 | 3.42 | 170 | 362 | 5000 | 0 |
+| MI-LFP-HC | LFP | 2.6 | 2.62 | 7.0 | 1.2 | 158 | 94.6 | 3.42 | 171 | 395 | 5500 | 0 |
+| MI-LFP-HR | LFP | 0.9 | 2.30 | 16.0 | 3.4 | 155 | 92.0 | 3.41 | 168 | 340 | 4000 | 0 |
+| MI-LFP-Eco | LFP | 1.3 | 2.40 | 9.5 | 1.6 | 154 | 93.4 | 3.42 | 169 | 357 | 4200 | 0 |
+| MI-LMFP-55 | LMFP | 1.2 | 2.42 | 12.0 | 2.6 | 152 | 92.5 | 3.70 | 181 | 386 | 3000 | 0.55 |
+| MI-LMFP-70 | LMFP | 1.0 | 2.40 | 13.5 | 3.0 | 150 | 91.8 | 3.74 | 183 | 387 | 2500 | 0.70 |
+| MI-LMFP-HR | LMFP | 0.9 | 2.32 | 15.0 | 3.6 | 151 | 91.5 | 3.68 | 180 | 368 | 3200 | 0.55 |
+
+All LFP capacities sit below the 170 mAh/g theoretical; LMFP cell energy is ~7% above LFP
+via the higher average voltage (Mn plateau), partly offset by the Mg capacity penalty.
 
 ## 5. Voltage profiles
 
@@ -120,24 +126,34 @@ confidence/prediction bands, partial-residual dots and the recipe solver all wor
 1. **Fines cut-point ↑ → yield ↓, span ↓ (tighter), BET ↓, compaction ↑, ICE ↑; capacity non-monotonic** — moderate fines removal *raises* effective capacity/ICE (less surface loss), aggressive removal *lowers* it (coarse D50 loses accessible delithiation capacity). **The headline classification tradeoff.**
 2. **Impurity load ↑ → Fe₂P ↑ → capacity ↓, cycle-life ↓ — but on a deliberately *shallow* slope** (thermo-fusion tolerance = the moat).
 3. **Fusion peak-T** ↑ crystallinity/capacity to a point; over-temperature → Fe₂P + grain growth → rate/capacity ↓.
-4. **Mn/Fe ↑ → average voltage / energy ↑ but rate & cycle-life ↓** (LMFP); **dopant ↑ → Mn-dissolution ↓ → cycle-life ↑**.
-5. **Primary size / BET ↑ → rate ↑ but compaction & ICE ↓** (nano tradeoff).
+4. **Mn/Fe ↑ → average voltage / energy ↑ but rate & cycle-life ↓** (LMFP); **Mg dopant ↑ → Mn-dissolution ↓ → cycle-life ↑ (saturating, Mn-scaled) but reversible capacity ↓ (−1.5…−1.7 mAh/g per mol%)** → an **interior Mg optimum ≈ 1–1.5 mol%** between the cycle-life floor and the capacity floor.
+5. **Milling energy ↑ / media size ↓ → Milled D50 ↓ (√-shaped)** — milling *sets* the primary-particle floor and **Milled D50 → Primary D50** (fusion only coarsens); milling also **raises Mn/Fe homogeneity** (a mixing outcome, not a chemistry one).
+6. **Primary size / BET ↑ → rate ↑ but compaction & ICE ↓** (nano tradeoff).
+
+Several ground truths are **non-linear** and are fit — and drawn — in their linearizing
+parameter via a `Transforms` feature layer (√, hinge, saturating-exp, power, product): e.g.
+`Milled D50 = f(√Milling Energy)`, `Cycle life = … + Mn·(1−e^(−Mg)) − max(0, FM−120)`,
+`Volumetric = Energy × Compaction`. Each transformed model's R² ≥ its plain-linear counterpart.
 
 ## 7. Control limits & process capability (the pain point)
 
-Each key CTQ carries a `{target, LSL, USL}` and a **Cpk** computed from the 49-lot scatter.
-A Cpk < 1.33 means the response is **not yet inside tight control** — the gap the agent is
-meant to close. From the current run:
+Each key CTQ carries a `{target, LSL, USL}` and a **Cpk** computed from the 84-lot scatter.
+Because the dataset is **bimodal (LFP + LMFP)**, a *pooled* Cpk is misleading — it inflates σ
+and mis-centers the mean — so Cpk is computed **per grade family** (`limits[col].fam.{LFP,LMFP}`)
+and the profiler surfaces the **worst family** with its label. A Cpk < 1.33 means the response
+is **not yet inside tight control** — the gap the agent is meant to close. From the current run
+(worst-family Cpk; Magnetic FM spec added):
 
-| Response | Spec (LSL–USL) | Cpk | Out-of-spec |
-|----------|----------------|-----|-------------|
-| Classification yield (%) | 82–100 | ~0.30 | ~10 / 49 |
-| First-cycle efficiency (%) | 92–98 | ~0.22 | ~15 / 49 |
-| PSD span | 0.90–1.70 | ~0.57 | ~2 / 49 |
-| Compaction (g/cm³) | 2.35–2.75 | ~0.45 | ~2 / 49 |
-| Reversible capacity (mAh/g) | 152–165 | ~0.51 | ~4 / 49 |
-| Fe₂P (ppm) | 0–350 | ~0.74 | 0 |
-| Cycle life (cyc) | 3000–7000 | ~1.30 | 0 |
+| Response | Spec (LSL–USL) | worst-family Cpk | Out-of-spec |
+|----------|----------------|------------------|-------------|
+| Reversible capacity (mAh/g) | 152–165 | ~−0.23 (LMFP) | ~26 / 84 |
+| Compaction (g/cm³) | 2.35–2.75 | ~0.32 (LMFP) | ~13 / 84 |
+| Fe₂P impurity (ppm) | 0–350 | ~0.38 (LFP) | ~8 / 84 |
+| PSD span | 0.90–1.70 | ~0.73 (LFP) | 0 |
+| Cycle life (cyc) | 3000–7000 | ~1.18 (LMFP) | 0 |
+| Classification yield (%) | 82–100 | ~1.34 (LFP) | 0 |
+| First-cycle efficiency (%) | 92–98 | ~1.37 (LFP) | 0 |
+| Magnetic FM (ppb) | 0–150 | ~1.64 (LFP) | 0 |
 
 *(exact values reprint on each generator run; see the generator's console summary.)*
 
@@ -156,10 +172,13 @@ meant to close. From the current run:
 
 `CathodeMaterialSpec` reuses `MaterialSpec` fields **id, name, type, description, d50,
 tapDensity, ssa, capacity, ice, cycleLife, decayCurve**; **drops `d002`** (graphite-only);
-and **adds** `primaryD50, compaction, carbon, avgVoltage, energyDensity, mnFe, dopant,
-moisture, magneticFM`. When wiring the dashboard, add the new columns to `MaterialSpecs.tsx`
-and switch the `type` badge set to LFP / LMFP.
+and **adds** `primaryD50, compaction, carbon, avgVoltage, energyDensity, volumetricEnergy,
+mnFe, dopant, moisture, magneticFM`. When wiring the dashboard, add the new columns to
+`MaterialSpecs.tsx` and switch the `type` badge set to LFP / LMFP.
 
-The profiler engine (`profiler_cathode.html`) hardcodes three anode-specific label arrays
-that were swapped for cathode here: `MATLAB` (EOL column labels), `TOPGROUPS`, and `STEPDEF`
-(step → inline-gauge map), plus `STEPGIST` / `NOTES` / footer copy.
+Both profiler engines (`profiler_app.html` for uploads, `profiler_cathode.html` for the static
+build) now **derive** every EOL-column label, top-group, step → inline-gauge map, stage note
+and battery row **from `window.B`** (`deriveFromB()`), so there are no hand-typed label arrays
+to keep in sync — the two files share one engine. `window.B` additionally carries `bat_of`
+(layer-3 producers, so Volumetric ← Energy ← Capacity resolve), parsed `features` per model
+(the transform ASTs), per-family `limits`, and stage `notes`.

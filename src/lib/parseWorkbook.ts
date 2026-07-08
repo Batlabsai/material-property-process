@@ -14,6 +14,19 @@ import type { DatasetInput, SchemaCol, SpecLimit } from "./fitModels";
 const splitDeps = (v: any): string[] =>
   v == null || v === "" ? [] : String(v).split(/[,;]/).map((s) => s.trim()).filter(Boolean);
 
+// Transforms may contain commas INSIDE function calls — e.g. `powz(Peak Temp,1.8)` or
+// `prod(Mn frac (%), Mg Dopant Level)` — so split only on top-level (paren-depth-0) commas.
+const splitTransforms = (v: any): string[] => {
+  if (v == null || v === "") return [];
+  const out: string[] = []; let d = 0, cur = "";
+  for (const ch of String(v)) {
+    if (ch === "(") d++; else if (ch === ")") d--;
+    if (ch === "," && d === 0) { out.push(cur); cur = ""; } else cur += ch;
+  }
+  if (cur.trim() !== "") out.push(cur);
+  return out.map((s) => s.trim()).filter(Boolean);
+};
+
 function readWorkbook(wb: XLSX.WorkBook): DatasetInput {
   const sheetNames = Object.fromEntries(wb.SheetNames.map((n) => [n.toLowerCase().trim(), n]));
   const setupName = sheetNames["setup"];
@@ -39,6 +52,7 @@ function readWorkbook(wb: XLSX.WorkBook): DatasetInput {
       layer,
       min: numOr(r.Min ?? r.min), max: numOr(r.Max ?? r.max), dec: numOr(r.Dec ?? r.dec) as number | undefined,
       dependsOn: splitDeps(r.DependsOn ?? r.dependsOn ?? r["Depends On"]),
+      transforms: ((tf) => (tf.length ? tf : undefined))(splitTransforms(r.Transforms ?? r.transforms)),
     });
   }
   if (!schema.length) throw new Error("The Setup sheet has no column definitions.");
@@ -78,12 +92,12 @@ export async function parseWorkbook(file: File | ArrayBuffer): Promise<DatasetIn
 export function datasetToBlob(data: DatasetInput): Blob {
   const wb = XLSX.utils.book_new();
 
-  const setupAoa = [["Column", "Role", "Stage", "Layer", "Unit", "Min", "Max", "Group", "DependsOn"]];
+  const setupAoa = [["Column", "Role", "Stage", "Layer", "Unit", "Min", "Max", "Group", "DependsOn", "Transforms"]];
   for (const c of data.schema) {
     setupAoa.push([
       c.column, c.role, c.stage || "", c.layer != null ? String(c.layer) : "",
       c.unit || "", c.min != null ? String(c.min) : "", c.max != null ? String(c.max) : "",
-      c.group || "", (c.dependsOn || []).join(", "),
+      c.group || "", (c.dependsOn || []).join(", "), (c.transforms || []).join(", "),
     ]);
   }
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(setupAoa), "Setup");

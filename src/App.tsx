@@ -42,7 +42,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col antialiased pb-24 relative overflow-hidden">
+    <div className="bg-slate-50 text-slate-800 font-sans flex flex-col antialiased relative overflow-x-clip min-h-screen pb-24">
       <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm px-6 py-3.5">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
           <div className="flex items-center gap-3">
@@ -103,13 +103,13 @@ export default function App() {
         </div>
       </div>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col justify-start">
+      <main className="flex-1 min-h-0 max-w-7xl w-full mx-auto flex flex-col justify-start p-4 sm:p-6">
         {activeTab === "process" && (
           <div className="space-y-6">
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
               <span className="text-[10px] font-bold text-blue-600 uppercase tracking-widest">Manufacturing & Metrology</span>
               <h2 className="text-xl font-bold text-slate-900 mt-1 mb-2">Interactive Plant Process & Metrology Canvas</h2>
-              <p className="text-xs text-slate-500 leading-relaxed">The same process shown in the Battery Performance model — an editable LFP / LMFP thermo-fusion line (feedstock → blend → thermo-fusion → classification → finish) with its in-line metrology. Click any step or QC check to edit equipment, data sources, and SOP notes.</p>
+              <p className="text-xs text-slate-500 leading-relaxed">The same process shown in the Battery Performance model — an editable LFP / LMFP thermo-fusion line (feedstock → blend &amp; mill → thermo-fusion → classification → finish) with its in-line metrology. Click any step or QC check to edit equipment, data sources, and SOP notes.</p>
             </div>
             <PlantCanvas selectedNodeId={selectedNodeId} onSelectNode={setSelectedNodeId} onAskAIAboutNode={handleAskAIAboutNode} dataset={dataset} />
           </div>
@@ -125,20 +125,19 @@ export default function App() {
           </div>
         )}
         {activeTab === "profiler" && (
-          <div className="space-y-6 w-full">
+          <div className="space-y-6">
+            {/* Restored intro panel — opens the tab above the Prediction Profiler header. */}
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
               <span className="text-[10px] font-bold text-blue-600 uppercase tracking-widest">Statistical Material Modeling</span>
               <h2 className="text-xl font-bold text-slate-900 mt-1 mb-2">Predictive Modeling & Process-to-Material Correlations</h2>
               <p className="text-xs text-slate-500 leading-relaxed">Upload your own multi-stage process data (or start from the template) and the app builds the entire predictive cascade in your browser — regression models, confidence &amp; prediction intervals, pilot-lot dots, control limits, and a solver to reverse-engineer setpoints for any target. No coding, no server round-trip.</p>
             </div>
-            <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden min-h-[800px]">
-              <DataStudio dataset={dataset} example={example} onDataset={setDataset} />
-            </div>
+            <DataStudio dataset={dataset} example={example} onDataset={setDataset} />
           </div>
         )}
       </main>
 
-      <div className="fixed bottom-0 right-4 md:right-8 z-50 flex flex-col items-end pointer-events-none">
+      <div className="fixed right-4 md:right-8 z-50 flex flex-col items-end pointer-events-none bottom-0">
         <div className={`transition-all duration-300 ease-in-out transform origin-bottom-right pointer-events-auto bg-white border border-slate-200 shadow-2xl rounded-t-xl overflow-hidden flex flex-col w-[380px] sm:w-[450px] ${isChatOpen ? 'h-[550px] opacity-100 translate-y-0' : 'h-0 opacity-0 translate-y-10'}`}>
           <div className="bg-slate-900 text-white px-4 py-3 flex justify-between items-center cursor-pointer hover:bg-slate-800 transition-colors" onClick={() => setIsChatOpen(false)}>
             <div className="flex items-center gap-2 font-bold text-sm tracking-wide">
