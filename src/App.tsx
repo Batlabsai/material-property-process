@@ -42,7 +42,7 @@ export default function App() {
   };
 
   return (
-    <div className={`bg-slate-50 text-slate-800 font-sans flex flex-col antialiased relative overflow-hidden ${activeTab === "profiler" ? "h-screen" : "min-h-screen pb-24"}`}>
+    <div className="bg-slate-50 text-slate-800 font-sans flex flex-col antialiased relative overflow-x-clip min-h-screen pb-24">
       <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm px-6 py-3.5">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
           <div className="flex items-center gap-3">
@@ -103,7 +103,7 @@ export default function App() {
         </div>
       </div>
 
-      <main className={`flex-1 min-h-0 max-w-7xl w-full mx-auto flex flex-col justify-start ${activeTab === "profiler" ? "p-2 sm:p-3" : "p-4 sm:p-6"}`}>
+      <main className="flex-1 min-h-0 max-w-7xl w-full mx-auto flex flex-col justify-start p-4 sm:p-6">
         {activeTab === "process" && (
           <div className="space-y-6">
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
@@ -125,17 +125,19 @@ export default function App() {
           </div>
         )}
         {activeTab === "profiler" && (
-          <div className="w-full flex-1 min-h-0 flex flex-col">
-            {/* The profiler (iframe) is the single scroll owner and fills the viewport under the
-                header; its own toolbar + header carry the context, so no extra intro card here. */}
-            <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex-1 min-h-0 flex flex-col">
-              <DataStudio dataset={dataset} example={example} onDataset={setDataset} />
+          <div className="space-y-6">
+            {/* Restored intro panel — opens the tab above the Prediction Profiler header. */}
+            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+              <span className="text-[10px] font-bold text-blue-600 uppercase tracking-widest">Statistical Material Modeling</span>
+              <h2 className="text-xl font-bold text-slate-900 mt-1 mb-2">Predictive Modeling & Process-to-Material Correlations</h2>
+              <p className="text-xs text-slate-500 leading-relaxed">Upload your own multi-stage process data (or start from the template) and the app builds the entire predictive cascade in your browser — regression models, confidence &amp; prediction intervals, pilot-lot dots, control limits, and a solver to reverse-engineer setpoints for any target. No coding, no server round-trip.</p>
             </div>
+            <DataStudio dataset={dataset} example={example} onDataset={setDataset} />
           </div>
         )}
       </main>
 
-      <div className={`fixed right-4 md:right-8 z-50 flex flex-col items-end pointer-events-none ${activeTab === "profiler" ? "bottom-[140px]" : "bottom-0"}`}>
+      <div className="fixed right-4 md:right-8 z-50 flex flex-col items-end pointer-events-none bottom-0">
         <div className={`transition-all duration-300 ease-in-out transform origin-bottom-right pointer-events-auto bg-white border border-slate-200 shadow-2xl rounded-t-xl overflow-hidden flex flex-col w-[380px] sm:w-[450px] ${isChatOpen ? 'h-[550px] opacity-100 translate-y-0' : 'h-0 opacity-0 translate-y-10'}`}>
           <div className="bg-slate-900 text-white px-4 py-3 flex justify-between items-center cursor-pointer hover:bg-slate-800 transition-colors" onClick={() => setIsChatOpen(false)}>
             <div className="flex items-center gap-2 font-bold text-sm tracking-wide">
@@ -162,7 +164,7 @@ export default function App() {
         )}
       </div>
 
-      <footer className={`mt-auto border-t border-slate-200 bg-slate-100 p-4 text-center text-xs text-slate-500 z-30 relative ${activeTab === "profiler" ? "hidden" : ""}`}>
+      <footer className="mt-auto border-t border-slate-200 bg-slate-100 p-4 text-center text-xs text-slate-500 z-30 relative">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
           <span>&copy; 2026 MATERIALS INC. | RESEARCH & DEVELOPMENT FACILITY.</span>
           <div className="flex gap-4">

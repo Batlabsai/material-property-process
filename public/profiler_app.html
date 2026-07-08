@@ -16,7 +16,7 @@
  --disp:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
 }
 *{box-sizing:border-box} html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
-body{padding:0 0 132px} /* clearance for the fixed live-outputs dock */
+body{padding:0 0 96px} /* bottom clearance so the parent app's floating "Ask AI" button never covers the last row */
 a{color:var(--eol)}
 .top{padding:20px 22px 14px;background:var(--paper);border-bottom:1px solid var(--hair)}
 .brand{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap}
@@ -50,19 +50,6 @@ button.primary{background:var(--eolBg);border-color:var(--eol);color:var(--eol);
 .slider .val .u{color:var(--faint);font-weight:400;font-size:10.5px}
 .slider input[type=range]{grid-column:1 / -1;width:100%;margin:1px 0 0;height:4px;accent-color:var(--eol)}
 .slider input[type=range].dis{accent-color:var(--faint);opacity:.5}
-
-.outwrap{display:flex;flex-direction:column;gap:14px}
-.outgrp h3{font-family:var(--disp);font-weight:600;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;margin:0 0 9px;display:flex;align-items:center;gap:7px}
-.outgrp h3 .d{width:8px;height:8px;border-radius:50%}
-.ocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px}
-.oc{border:1px solid var(--hair);border-radius:11px;padding:10px 11px;background:var(--panel);position:relative;overflow:hidden}
-.oc .on{font-size:11px;color:var(--mut);line-height:1.2;height:25px}
-.oc .ov{font-family:var(--mono);font-size:20px;font-weight:600;margin-top:1px;letter-spacing:.2px}
-.oc .oci{font-family:var(--mono);font-size:10.5px;color:var(--mut);margin-top:1px}
-.oc .obar{height:4px;border-radius:3px;background:var(--hair);margin-top:8px;position:relative}
-.oc .obar i{position:absolute;top:-2px;width:2px;height:8px;border-radius:2px;z-index:2}
-.oc .obar .tk{position:absolute;top:0;width:1px;height:4px;background:#C2CDDA}
-.oc .or2{position:absolute;top:9px;right:10px;font-family:var(--mono);font-size:9px;color:var(--faint)}
 
 .section{padding:4px 14px 0}
 .sechead{display:flex;align-items:baseline;gap:12px;margin:8px 0 3px;flex-wrap:wrap}
@@ -108,36 +95,10 @@ svg.tr{display:block}
 .hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:14px 28px;flex-wrap:wrap}
 .hrow .controls{margin-top:2px}
 .readline{max-width:1060px}
-/* ---- live-outputs dock: always-visible predicted final-material + battery cards ---- *
- * ONE css grid holds every card in exactly one equal track — no card flex-grows or spans, so
- * every card renders identical width/height; a full-width divider separates the two groups.  */
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:100;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(20,40,80,.08);padding:7px 14px 8px}
-/* two stacked grids share the SAME column template + width, so every card — material or
-   battery — resolves to one identical track; the divider is a thin element between them */
-.dock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));grid-auto-rows:46px;gap:6px;max-width:1680px;margin:0 auto}
-.dock-div{display:flex;align-items:center;gap:9px;margin:4px auto 5px;max-width:1680px}
-.dock-div .rule{flex:1;height:1px;background:var(--hair)}
-.dock-div .eb{font-family:var(--disp);font-weight:600;font-size:8px;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);white-space:nowrap}
-.dcard{border:1px solid var(--hair);border-radius:9px;padding:5px 8px 6px;background:var(--panel);position:relative;overflow:hidden;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center}
-.dcard.bat{border-color:#D8CBF3}
-.dcard.man{border-color:var(--amber);background:#FDF6EB}
-.dcard.clk{cursor:pointer}
-.dcard.clk:hover{border-color:var(--bat);box-shadow:0 2px 8px rgba(122,80,216,.12)}
-.dcard .dcl{font-size:9px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;padding-right:26px}
-.dcard .dcv{font-family:var(--mono);font-size:14px;font-weight:600;margin-top:1px;line-height:1.1;font-variant-numeric:tabular-nums}
-.dcard .dcci{font-family:var(--mono);font-size:8.5px;color:var(--mut);margin-top:0}
-.dcard.man .dcci{color:var(--amber)}
-.dcard .dcbar{height:2.5px;border-radius:2px;background:var(--hair);margin-top:4px;position:relative}
-.dcard .dcbar i{position:absolute;top:-1.5px;width:2px;height:5.5px;border-radius:2px;transition:left .12s ease}
-.dbadge{position:absolute;top:4px;right:6px;font-family:var(--mono);font-size:8px;font-weight:600;padding:0 3px;border-radius:5px;line-height:1.5;letter-spacing:.2px}
-.dbadge.up{color:var(--good);background:#E7F4EE}
-.dbadge.dn{color:var(--red);background:#FBEBEA}
-.dbadge.man{color:var(--amber);background:#FBF1DF;font-weight:500}
-@keyframes dpulse{0%{box-shadow:0 0 0 0 rgba(122,80,216,.30)}100%{box-shadow:0 0 0 6px rgba(122,80,216,0)}}
-.dcard.pulse{animation:dpulse .5s ease-out}
+/* row-flash: React (parent) toggles .rowflash on a top-grid row label when its battery card is clicked */
 .rl.rowflash{animation:rlflash 1.1s ease-out}
 @keyframes rlflash{0%,40%{background:var(--batBg)}100%{background:var(--paper)}}
-@media(prefers-reduced-motion:reduce){.dcard.pulse{animation:none}.rl.rowflash{animation:none}}
+@media(prefers-reduced-motion:reduce){.rl.rowflash{animation:none}}
 /* ---- process-flow accordion ---- */
 .flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-top:6px}
 .fbox{flex:1;min-width:122px;border:1.5px solid var(--line);border-radius:11px;background:var(--paper);padding:10px 12px;cursor:pointer;transition:.15s;position:relative}
@@ -174,7 +135,7 @@ td.cell{cursor:ew-resize}
 .corner,.rl{width:190px}
 .fhead{width:auto;padding:7px 9px 9px}
 td.cell{padding:5px 7px;height:auto;vertical-align:middle}
-.pl{margin:0 auto;width:100%;height:96px}   /* cap plot height (svg stretches via preserveAspectRatio=none) */
+.pl{margin:0 auto;width:100%;height:96px}   /* fixed plot height; the svg fills it and is drawn in pixel space */
 .pl svg.tr{width:100%;height:100%;display:block}
 td.cell.empty{min-width:120px;text-align:center}
 td.cell.empty::after{content:'\2014';color:#C2CDDA;font-size:13px}
@@ -195,28 +156,11 @@ td.cell.up{cursor:default;background:#FCFDFE}
 .fitf{font-family:var(--mono);font-size:9px;color:var(--inline);border:1px solid var(--hair);border-radius:8px;padding:0 5px;cursor:help}
 </style></head>
 <body>
-<!-- header + controls -->
-<div class="top">
-<div class="top-in">
- <div class="hrow">
-  <div class="brand"><span class="nb">Niobia</span><h1>Prediction Profiler</h1><span class="sub" id="subline">upload data to build the model</span></div>
-  <div class="controls">
-   <label>Grade preset</label>
-   <select id="preset"><option value="">&mdash; average lot &mdash;</option></select>
-   <button id="reset">Reset</button>
-   <button id="seekBtn" class="primary">Solve for a target &#9662;</button>
-  </div>
- </div>
- <div class="how">
-  <span class="chip h-x">Equipment setpoint</span><span class="arr">&#8594;</span>
-  <span class="chip h-in">Inline gauge</span><span class="arr">&#8594;</span>
-  <span class="chip h-eo">Final material</span><span class="arr">&#8594;</span>
-  <span class="chip h-ba">Battery</span>
- </div>
- <div class="readline">Tune the line in the <b>process panel</b> below: pick a step, move its equipment setpoints, and the change cascades forward &mdash; inline gauge &#8594; final material &#8594; battery &mdash; keeping the <b>battery model</b> and the predicted-output card above in sync. You can also drag a <b>final-material</b> axis in the top panel to ask what battery that material would give &mdash; a what-if that leaves the recipe untouched. Start from a grade preset, then adjust.</div>
-</div>
-</div>
+<!-- Prediction Profiler header (Niobia eyebrow, title, grade/reset/solve controls, chips, explainer)
+     now lives in the parent React app; controls talk to this page via postMessage. -->
 
+<!-- Predicted Outputs now render in the parent React app (sticky over the scrolling page); this page
+     streams the card data up via postMessage {type:'outputs'}. -->
 
 <!-- TOP PANEL -->
 <div class="section">
@@ -259,13 +203,6 @@ td.cell.up{cursor:default;background:#FCFDFE}
 </div>
 <div class="tip" id="tip"></div>
 <div class="foot" id="foot"></div>
-
-<!-- live-outputs dock: always-visible predicted final-material + battery cards -->
-<div class="dock" id="dock">
- <div class="dock-grid" id="dockMat"></div>
- <div class="dock-div"><span class="rule"></span><span class="eb" style="color:var(--eol)">Final material</span><span class="eb">&#8594;</span><span class="eb" style="color:var(--bat)">Battery</span><span class="rule"></span></div>
- <div class="dock-grid" id="dockBat"></div>
-</div>
 
 <!-- dataset injected at runtime via postMessage from the app (or window.B for the static page) -->
 <script>
@@ -338,16 +275,21 @@ function deriveFromB(){
  NAMES=Object.fromEntries((B.grades||[]).map(g=>[g,((B.gradeMeta||{})[g]||{}).name||'']));
 }
 
-/* ---- generic cell drawing ---- */
-const PADX=11,PADT=10,PADB=10,W=118,H=78,NS=42;
+/* ---- generic cell drawing — PIXEL SPACE: the viewBox equals the cell's real rendered px, so 1 unit
+   == 1 css px. Markers stay perfectly circular and stroke/dash/marker sizes stay constant no matter how
+   many columns a step has (was: a fixed 118×78 viewBox stretched per-cell via preserveAspectRatio). ---- */
+const PADX=12,PADT=10,PADB=12,NS=64,DOT_R=2.6,CUR_R=3.2;
 function yr(m){let lo=m.ymin,hi=m.ymax,p=(hi-lo)*0.12||Math.abs(hi)*.12||1;return[lo-p,hi+p];}
 function xr(col){ if(FAC[col]!==undefined)return[FAC[col].min,FAC[col].max]; if(MATAXIS[col]!==undefined)return MATAXIS[col]; if(L1AXIS[col]!==undefined)return L1AXIS[col]; return[0,1]; }
 function drawCell(svgId,n,col,cascade){
  const svg=document.getElementById(svgId); if(!svg)return;
+ const rect=svg.getBoundingClientRect(); const w=Math.round(rect.width), h=Math.round(rect.height);
+ if(w<8||h<8)return;   // not laid out yet — the shared plot ResizeObserver will redraw once it has a size
+ svg.setAttribute('viewBox','0 0 '+w+' '+h);
  const m=M[n], xb=xr(col), yb=yr(m), xlo=xb[0],xhi=xb[1],ylo=yb[0],yhi=yb[1];
- const sx=v=>PADX+(v-xlo)/((xhi-xlo)||1)*(W-2*PADX);
- const syR=v=>PADT+(yhi-v)/((yhi-ylo)||1)*(H-PADT-PADB);
- const sy=v=>Math.max(PADT,Math.min(H-PADB,syR(v)));
+ const sx=v=>PADX+(v-xlo)/((xhi-xlo)||1)*(w-2*PADX);
+ const syR=v=>PADT+(yhi-v)/((yhi-ylo)||1)*(h-PADT-PADB);
+ const sy=v=>Math.max(PADT,Math.min(h-PADB,syR(v)));
  const held=m.factors.map(c=> c===col ? null : resolve(c,state,override));   // resolve once
  // Top panel sweeps a material axis THROUGH the full cascade (matching the drag what-if), so an
  // output that depends on the axis only indirectly (e.g. Volumetric ← Energy ← Mn frac) shows its
@@ -367,17 +309,17 @@ function drawCell(svgId,n,col,cascade){
  if(showRaw&&RESID[n]){const RG=B.rawG;
   for(let k=0;k<RG.length;k++){const e=RESID[n][k]; if(e==null)continue; const xl=lotFactorVal(col,k); if(xl==null)continue;
    const yk=predict(m,xvAt(xl))+e,px=sx(xl),py=syR(yk);
-   if(px<PADX-1||px>W-PADX+1||py<PADT-1||py>H-PADB+1)continue;
-   pts+='<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="1.9" fill="'+(GC[RG[k]]||'#888')+'" fill-opacity="0.72" stroke="#fff" stroke-width="0.5"/>';}}
+   if(px<PADX-1||px>w-PADX+1||py<PADT-1||py>h-PADB+1)continue;
+   pts+='<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="'+DOT_R+'" fill="'+(GC[RG[k]]||'#888')+'" fill-opacity="0.72" stroke="#fff" stroke-width="0.6"/>';}}
  const piPath='M'+piU.join(' L')+' L'+piL.slice().reverse().join(' L')+' Z';
  const ciPath='M'+ciU.join(' L')+' L'+ciL.slice().reverse().join(' L')+' Z';
  svg.innerHTML='<path d="'+piPath+'" fill="'+C+'" opacity="0.07"/>'
-  +'<polyline points="'+piU.join(' ')+'" fill="none" stroke="'+C+'" stroke-width="0.6" opacity="0.42" stroke-dasharray="2.4,1.8"/>'
-  +'<polyline points="'+piL.join(' ')+'" fill="none" stroke="'+C+'" stroke-width="0.6" opacity="0.42" stroke-dasharray="2.4,1.8"/>'
+  +'<polyline points="'+piU.join(' ')+'" fill="none" stroke="'+C+'" stroke-width="0.8" opacity="0.42" stroke-dasharray="2.6,2"/>'
+  +'<polyline points="'+piL.join(' ')+'" fill="none" stroke="'+C+'" stroke-width="0.8" opacity="0.42" stroke-dasharray="2.6,2"/>'
   +'<path d="'+ciPath+'" fill="'+C+'" opacity="0.17"/>'+pts
-  +'<polyline points="'+ln.join(' ')+'" fill="none" stroke="'+C+'" stroke-width="1.7"/>'
-  +'<line x1="'+cx+'" y1="'+PADT+'" x2="'+cx+'" y2="'+(H-PADB)+'" stroke="'+C+'" stroke-width="1" stroke-dasharray="2,2" opacity="0.8"/>'
-  +'<circle cx="'+cx+'" cy="'+cyy+'" r="3.1" fill="'+C+'" stroke="#fff" stroke-width="1.3"/>';
+  +'<polyline points="'+ln.join(' ')+'" fill="none" stroke="'+C+'" stroke-width="1.8"/>'
+  +'<line x1="'+cx+'" y1="'+PADT+'" x2="'+cx+'" y2="'+(h-PADB)+'" stroke="'+C+'" stroke-width="1" stroke-dasharray="2.5,2.5" opacity="0.8"/>'
+  +'<circle cx="'+cx+'" cy="'+cyy+'" r="'+CUR_R+'" fill="'+C+'" stroke="#fff" stroke-width="1.4"/>';
 }
 
 /* ---- TOP PANEL ---- */
@@ -395,7 +337,7 @@ function buildTopGrid(){const g=document.getElementById('topgrid');
  BATS.forEach(n=>{const m=M[n];
   tb+='<tr><td class="rl"><div class="rn">'+esc(m.response)+'</div><div class="rv" id="rv_'+n+'"></div>'
    +'<div class="meta"><span class="r2" id="r2_'+n+'"></span><span class="yr">obs '+fmt(m.ymin,dpB(m))+'–'+fmt(m.ymax,dpB(m))+'</span>'+fitBadge(m)+'</div></td>';
-  MATS.forEach((c,i)=>{tb+='<td class="cell" data-resp="'+n+'" data-mat="'+i+'"><div class="pl"><svg class="tr" id="tg_'+n+'_'+i+'" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"></svg></div></td>';});
+  MATS.forEach((c,i)=>{tb+='<td class="cell" data-resp="'+n+'" data-mat="'+i+'"><div class="pl"><svg class="tr" id="tg_'+n+'_'+i+'"></svg></div></td>';});
   tb+='</tr>';});
  g.innerHTML=th+tb+'</tbody>';
  MATS.forEach((c,i)=>{document.getElementById('msl_'+i).addEventListener('input',e=>setOverride(c,parseFloat(e.target.value)));
@@ -404,7 +346,7 @@ function buildTopGrid(){const g=document.getElementById('topgrid');
 }
 function wireTopDrag(){const g=document.getElementById('topgrid'),tip=document.getElementById('tip');
  g.querySelectorAll('td.cell').forEach(td=>{const n=td.dataset.resp,i=+td.dataset.mat,c=MATS[i],ax=MATAXIS[c];
-  const toVal=x=>{const sv=td.querySelector('svg'),r=(sv||td).getBoundingClientRect(),w=r.width||W,vbx=(x-r.left)/w*W;return ax[0]+Math.max(0,Math.min(1,(vbx-PADX)/(W-2*PADX)))*(ax[1]-ax[0]);};
+  const toVal=x=>{const sv=td.querySelector('svg'),r=(sv||td).getBoundingClientRect(),w=r.width||1;return ax[0]+Math.max(0,Math.min(1,((x-r.left)-PADX)/((w-2*PADX)||1)))*(ax[1]-ax[0]);};
   let drag=false;
   td.addEventListener('pointerdown',e=>{drag=true;td.setPointerCapture(e.pointerId);setOverride(c,toVal(e.clientX));});
   td.addEventListener('pointermove',e=>{const m=M[n],x=toVal(e.clientX);
@@ -418,7 +360,7 @@ function wireTopDrag(){const g=document.getElementById('topgrid'),tip=document.g
 function setOverride(c,v){const ax=MATAXIS[c];override[c]=Math.max(ax[0],Math.min(ax[1],v));redrawTop();updateClearBtn();}
 function clearOverride(c){delete override[c];redrawTop();updateClearBtn();}
 function updateClearBtn(){document.getElementById('clearOv').classList.toggle('hidden',Object.keys(override).length===0);}
-function redrawTop(){BATS.forEach(n=>MATS.forEach((c,i)=>drawCell('tg_'+n+'_'+i,n,c,true)));refreshTopHeaders();renderCard();}
+function redrawTop(){BATS.forEach(n=>MATS.forEach((c,i)=>drawCell('tg_'+n+'_'+i,n,c,true)));refreshTopHeaders();scheduleOutputs();}
 function refreshTopHeaders(){
  MATS.forEach((c,i)=>{const v=matVal(c),man=(override[c]!==undefined);
   document.getElementById('mfv_'+i).textContent=fmt(v,matDec(c));
@@ -431,40 +373,25 @@ function refreshTopHeaders(){
   const r2=document.getElementById('r2_'+n);if(r2){r2.textContent='R² '+m.r2.toFixed(2);r2.className='r2 '+r2class(m.r2);}});
 }
 
-/* ---- live-outputs dock (uniform cards + baseline deltas) ---- */
+/* ---- predicted outputs: the cards themselves now live in the PARENT React app (so they can be sticky
+   over the scrolling page). This page still owns the models + baselines, and streams the card DATA up
+   on every recompute; React renders from the payload only. Δ vs the baseline snapshot is computed here. */
 const BATSHORT={'Reversible capacity':'Capacity','First-cycle efficiency':'FCE','Rate retention 2C':'Rate 2C','Energy density':'Energy (Wh/kg)','Volumetric energy density':'Energy (Wh/L)','Cycle life (80%)':'Cycle life'};
 let baseline={}; // per-card snapshot taken on preset load / reset — deltas are shown vs this
 function snapshotBaseline(){ baseline={}; MATS.forEach(c=>baseline['m:'+c]=matVal(c)); BATS.forEach(n=>baseline['b:'+n]=liveVal(n)); }
-// one uniform card — no flex-grow, no track span; a top-right badge shows a manual tag OR a signed Δ
-function cardItem(key,label,full,val,ci,unit,dec,cls,man,mn,mx){
- const frac=Math.max(0,Math.min(1,(val-mn)/((mx-mn)||1)));
- const col=man?'var(--amber)':(cls==='bat'?'var(--bat)':'var(--eol)');
- let badge='';
- if(man){ badge='<span class="dbadge man">manual</span>'; }
- else { const base=baseline[key]; if(base!==undefined){ const d=val-base; if(Math.abs(d)>=0.5*Math.pow(10,-dec)){ const up=d>0; badge='<span class="dbadge '+(up?'up':'dn')+'">'+(up?'▲':'▼')+fmt(Math.abs(d),dec)+'</span>'; } } }
- return '<div class="dcard '+cls+(man?' man':'')+(cls==='bat'?' clk':'')+'" data-key="'+key+'" title="'+esc(full)+'">'+badge
-  +'<div class="dcl">'+esc(label)+'</div><div class="dcv">'+fmt(val,dec)+'</div>'
-  +'<div class="dcci">'+(man?'set exactly':'± '+fmt(ci,dec)+' '+esc(unit))+'</div>'
-  +'<div class="dcbar"><i style="left:calc('+(frac*100).toFixed(1)+'% - 1px);background:'+col+'"></i></div></div>';
+const clamp01=x=>Math.max(0,Math.min(1,x));
+function buildOutputs(){ const cards=[];
+ MATS.forEach((c,i)=>{ const m=matModel(c),man=(override[c]!==undefined),v=matVal(c),bd=man?{ci:0}:propBands(B.eol_of[c],override),key='m:'+c,dec=matDec(c),base=baseline[key];
+  const delta=(!man&&base!==undefined&&Math.abs(v-base)>=0.5*Math.pow(10,-dec))?(v-base):0;
+  cards.push({key:key,shortName:MATLAB[i],name:m.response,group:'material',value:v,ci:bd.ci,unit:matUnit(c),decimals:dec,delta:delta,manual:man,frac:clamp01((v-m.ymin)/((m.ymax-m.ymin)||1))}); });
+ BATS.forEach(n=>{ const m=M[n],v=liveVal(n),bd=propBands(n,override),key='b:'+n,dec=dpB(m),base=baseline[key];
+  const delta=(base!==undefined&&Math.abs(v-base)>=0.5*Math.pow(10,-dec))?(v-base):0;
+  cards.push({key:key,shortName:BATSHORT[m.response]||m.response,name:m.response,group:'battery',value:v,ci:bd.ci,unit:m.unit,decimals:dec,delta:delta,manual:false,frac:clamp01((v-m.ymin)/((m.ymax-m.ymin)||1))}); });
+ return cards;
 }
-function renderCard(){
- const gM=document.getElementById('dockMat'), gB=document.getElementById('dockBat'); if(!gM||!gB)return;
- const prev={}; document.querySelectorAll('#dock .dcard').forEach(el=>prev[el.dataset.key]=el.querySelector('.dcv').textContent);
- let hm='';MATS.forEach((c,i)=>{const m=matModel(c),man=(override[c]!==undefined),v=matVal(c),bd=man?{ci:0}:propBands(B.eol_of[c],override);
-  hm+=cardItem('m:'+c,MATLAB[i],m.response,v,bd.ci,matUnit(c),matDec(c),'',man,m.ymin,m.ymax);});
- let hb='';BATS.forEach(n=>{const m=M[n],v=liveVal(n),bd=propBands(n,override);
-  hb+=cardItem('b:'+n,BATSHORT[m.response]||m.response,m.response,v,bd.ci,m.unit,dpB(m),'bat',false,m.ymin,m.ymax);});
- gM.innerHTML=hm; gB.innerHTML=hb;
- document.querySelectorAll('#dock .dcard').forEach(el=>{const k=el.dataset.key; if(prev[k]!==undefined&&prev[k]!==el.querySelector('.dcv').textContent)el.classList.add('pulse');
-  if(el.classList.contains('clk'))el.onclick=()=>flashRow(k.slice(2));});
- syncDockPad();
-}
-// keep the document's bottom padding == the (variable-height) dock so the last row is never hidden
-function syncDockPad(){const dk=document.getElementById('dock');if(dk)document.body.style.paddingBottom=(dk.offsetHeight+14)+'px';}
-window.addEventListener('resize',syncDockPad);
-// click a battery card → scroll to its top-grid row + flash the row label
-function flashRow(n){ const rv=document.getElementById('rv_'+n); const row=rv?rv.closest('tr'):null; const rl=row?row.querySelector('.rl'):null;
- if(rl){ rl.scrollIntoView({behavior:'smooth',block:'center'}); rl.classList.remove('rowflash'); void rl.offsetWidth; rl.classList.add('rowflash'); } }
+// rAF-throttle the stream so a fast slider drag posts at most once per frame
+let outRAF=0;
+function scheduleOutputs(){ if(outRAF)return; outRAF=requestAnimationFrame(function(){ outRAF=0; postParent({type:'outputs',cards:buildOutputs()}); }); }
 
 /* ---- BOTTOM PANEL ---- */
 function buildFlow(){const f=document.getElementById('flow');let h='';
@@ -496,9 +423,9 @@ function buildStepGrid(){const s=STEPS[activeStep],g=document.getElementById('st
   tb+='<tr><td class="rl"><div class="rn">'+esc(m.response)+'</div><div class="rv" id="grv_'+n+'"></div>'
    +'<div class="meta"><span class="r2" id="gr2_'+n+'"></span><span class="yr">obs '+fmt(m.ymin,dpB(m))+'–'+fmt(m.ymax,dpB(m))+'</span>'+fitBadge(m)+'</div></td>';
   s.params.forEach((p,i)=>{const on=m.factors.indexOf(p)>=0;
-   tb+='<td class="cell '+(on?'':'empty')+'" data-g="'+n+'" data-p="'+i+'">'+(on?'<div class="pl"><svg class="tr" id="sg_'+n+'_'+i+'" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"></svg></div>':'')+'</td>';});
+   tb+='<td class="cell '+(on?'':'empty')+'" data-g="'+n+'" data-p="'+i+'">'+(on?'<div class="pl"><svg class="tr" id="sg_'+n+'_'+i+'"></svg></div>':'')+'</td>';});
   extra.forEach((c,j)=>{const on=m.factors.indexOf(c)>=0;
-   tb+='<td class="cell up '+(on?'':'empty')+'" data-g="'+n+'" data-u="'+j+'">'+(on?'<div class="pl"><svg class="tr" id="ug_'+n+'_'+j+'" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"></svg></div>':'')+'</td>';});
+   tb+='<td class="cell up '+(on?'':'empty')+'" data-g="'+n+'" data-u="'+j+'">'+(on?'<div class="pl"><svg class="tr" id="ug_'+n+'_'+j+'"></svg></div>':'')+'</td>';});
   tb+='</tr>';});
  g.innerHTML=th+tb+'</tbody>';
  // fixed layout fills the width; min-width keeps each data column >= ~148px (fits <=7 columns,
@@ -509,7 +436,7 @@ function buildStepGrid(){const s=STEPS[activeStep],g=document.getElementById('st
 }
 function wireStepDrag(extra){const s=STEPS[activeStep],g=document.getElementById('stepgrid'),tip=document.getElementById('tip');
  g.querySelectorAll('td.cell[data-p]:not(.empty)').forEach(td=>{const n=td.dataset.g,i=+td.dataset.p,p=s.params[i],f=FAC[p];
-  const toVal=x=>{const sv=td.querySelector('svg'),r=(sv||td).getBoundingClientRect(),w=r.width||W,vbx=(x-r.left)/w*W;return f.min+Math.max(0,Math.min(1,(vbx-PADX)/(W-2*PADX)))*(f.max-f.min);};
+  const toVal=x=>{const sv=td.querySelector('svg'),r=(sv||td).getBoundingClientRect(),w=r.width||1;return f.min+Math.max(0,Math.min(1,((x-r.left)-PADX)/((w-2*PADX)||1)))*(f.max-f.min);};
   let drag=false;
   td.addEventListener('pointerdown',e=>{drag=true;td.setPointerCapture(e.pointerId);state[p]=toVal(e.clientX);override={};updateClearBtn();redrawAll();});
   td.addEventListener('pointermove',e=>{const m=M[n],x=toVal(e.clientX);
@@ -537,19 +464,35 @@ function drawStep(extra){const s=STEPS[activeStep];extra=extra||stepUpstream(s);
   const r2=document.getElementById('gr2_'+n);if(r2){r2.textContent='R² '+m.r2.toFixed(2);r2.className='r2 '+r2class(m.r2);}});
 }
 function redrawAll(){redrawTop();drawStep();}
+// redraw ONLY the plot SVGs (no header/output recompute) — used by the shared resize observer
+function redrawTopPlots(){ if(!M)return; BATS.forEach(n=>MATS.forEach((c,i)=>drawCell('tg_'+n+'_'+i,n,c,true))); }
 
-/* ---- presets / reset / overrides toggle ---- */
-const ps=document.getElementById('preset');
-function fillPresets(){ps.innerHTML='<option value="">— average lot —</option>';(B.grades||[]).forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g+(NAMES[g]?(' — '+NAMES[g]):'');ps.appendChild(o);});}
+/* ---- shared, rAF-batched plot resize observer ----
+   Watches the two grid containers; when a grid's width changes by ≥2px, redraws every plot in
+   pixel space at the new size. Redraws never change layout height (cells are fixed-height), so this
+   cannot feed back into the round-2 body-height observer — no observer ping-pong. */
+let plotRAF=0, plotRO=null; const lastGridW={topgrid:0,stepgrid:0};
+function schedulePlotRedraw(){ if(plotRAF)return; plotRAF=requestAnimationFrame(function(){ plotRAF=0; redrawTopPlots(); if(STEPS&&STEPS.length)drawStep(); }); }
+function observePlots(){ if(plotRO||!window.ResizeObserver)return;
+ plotRO=new ResizeObserver(function(entries){ let changed=false;
+  entries.forEach(function(en){ const id=en.target.id, w=en.contentRect.width; if(Math.abs(w-(lastGridW[id]||0))>=2){ lastGridW[id]=w; changed=true; } });
+  if(changed)schedulePlotRedraw(); });
+ const tg=document.getElementById('topgrid'), sg=document.getElementById('stepgrid');
+ if(tg)plotRO.observe(tg); if(sg)plotRO.observe(sg); }
+
+/* ---- presets / reset / overrides toggle (Grade preset · Reset · Solve controls live in the parent
+       React header; they drive this page via postMessage, and this page reports state back) ---- */
+let currentGrade='';
+function fillPresets(){ postParent({type:'presets', list:(B.grades||[]).map(g=>({id:g,name:NAMES[g]||''}))}); }
 function applyPreset(g){ if(!g){B.factspec.forEach(c=>state[c]=FAC[c].mean);}else{const p=B.presets[g]||{};B.factspec.forEach(c=>state[c]=(p[c]==null?FAC[c].mean:Math.max(FAC[c].min,Math.min(FAC[c].max,p[c]))));} override={};updateClearBtn();snapshotBaseline();redrawAll(); }
-ps.addEventListener('change',e=>applyPreset(e.target.value));
-document.getElementById('reset').addEventListener('click',()=>{ps.value='';applyPreset('');});
+// selecting a preset applies it AND echoes the active grade back to the React dropdown
+function selectPreset(g){ currentGrade=g||''; applyPreset(currentGrade); postParent({type:'preset-changed', grade:currentGrade}); }
 document.getElementById('clearOv').addEventListener('click',()=>{override={};redrawTop();updateClearBtn();});
 document.getElementById('rawToggle').addEventListener('change',e=>{showRaw=e.target.checked;redrawAll();});
 
 /* ---- recipe finder ---- */
 const seekPanel=document.getElementById('seekPanel');
-document.getElementById('seekBtn').addEventListener('click',()=>{seekPanel.style.display=seekPanel.style.display==='none'?'block':'none';if(seekPanel.style.display==='block')seekPanel.scrollIntoView({behavior:'smooth',block:'nearest'});});
+function toggleSeek(open){ const willOpen=(open===undefined)?seekPanel.style.display==='none':open; seekPanel.style.display=willOpen?'block':'none'; if(willOpen)seekPanel.scrollIntoView({behavior:'smooth',block:'nearest'}); }
 const skResp=document.getElementById('skResp');
 function fillSeek(){skResp.innerHTML='';MATS.forEach((c,i)=>{const o=document.createElement('option');o.value='mat:'+i;o.textContent=MATLAB[i]+' ('+matUnit(c)+')';skResp.appendChild(o);});BATS.forEach(n=>{const o=document.createElement('option');o.value='bat:'+n;o.textContent=M[n].response+' ('+M[n].unit+')';skResp.appendChild(o);});}
 function respModel(val){const a=val.split(':');return a[0]==='mat'?B.eol_of[MATS[+a[1]]]:a[1];}
@@ -568,20 +511,37 @@ document.getElementById('skSolve').addEventListener('click',()=>{const mn=respMo
  res.innerHTML='<span class="k">Set</span> <b>'+f.group+' · '+f.label+'</b> <span class="k">to</span> <b>'+fmt(req,f.dec)+' '+f.unit+'</b> <span class="k">(range '+fmt(f.min,f.dec)+'–'+fmt(f.max,f.dec)+')</span><br>'
   +'<span class="k">predicted '+rl+'</span> → <b>'+fmt(yAt,respDec(skResp.value))+'</b> '+respUnit(skResp.value)+' '+(clip?'<span class="bad">⚠ target out of reach — clamped</span>':'<span class="ok">✓ reachable</span>')
   +'<br><button id="skApply" style="margin-top:9px">Apply to recipe</button>';
- document.getElementById('skApply').onclick=()=>{state[lev]=req;override={};updateClearBtn();ps.value='';
+ document.getElementById('skApply').onclick=()=>{state[lev]=req;override={};updateClearBtn();currentGrade='';postParent({type:'preset-changed',grade:''});
   const si=STEPS.findIndex(s=>s.params.indexOf(lev)>=0);if(si>=0){activeStep=si;buildFlow();buildStepGrid();}redrawAll();};});
 
 /* ---- footer + render ---- */
 const FOOT_DEFAULT='Two linked panels. The lower <b>process panel</b> is the line you tune — pick a step, move its equipment setpoints, and the change cascades forward (gauge → material property → outcome), keeping the upper <b>outcome panel</b> and the predicted-output card in sync. Dragging a material axis is a downstream <b>what-if</b> (marked “manual”) that leaves the recipe untouched. Each model is fit by ordinary least squares, linear in its features — where a ground truth is non-linear it is fit and drawn in its linearizing parameter (√x, a hinge, a saturating term…), shown as the “ƒ fit:” note. Inside a chart the inner band is the 95% confidence interval, the dashed band the 95% prediction interval, and dots are your lots as partial residuals; the row ± is the recipe-level uncertainty propagated through the cascade (delta method). Cpk is reported <b>per grade family</b> (worst family shown; hover for the pooled / LFP / LMFP breakdown), because a pooled Cpk over a bimodal LFP+LMFP dataset is misleading.';
 function renderB(newB){ if(!newB||!newB.models||!newB.factors)return; B=newB; deriveFromB();
- const sub=document.getElementById('subline'); if(sub)sub.textContent=((B.meta&&B.meta.domain)?B.meta.domain+' · ':'')+(B.rawG?B.rawG.length:0)+' lots';
  fillPresets(); buildTopGrid(); buildFlow(); buildStepGrid();
- const g0=(B.grades&&B.grades.length)?B.grades[0]:''; applyPreset(g0); ps.value=g0; fillSeek(); fillLevers(); updateClearBtn();
- document.getElementById('foot').innerHTML=(B.meta&&B.meta.note?('<b>'+esc(B.meta.note)+'</b> '):'')+FOOT_DEFAULT; }
-window.addEventListener('message',function(e){ if(e.data&&e.data.type==='profiler-data'&&e.data.B){ try{renderB(e.data.B);}catch(err){console.error('profiler render error',err);} } });
+ const g0=(B.grades&&B.grades.length)?B.grades[0]:''; selectPreset(g0); fillSeek(); fillLevers(); updateClearBtn();
+ document.getElementById('foot').innerHTML=(B.meta&&B.meta.note?('<b>'+esc(B.meta.note)+'</b> '):'')+FOOT_DEFAULT;
+ postParent({type:'outputs',cards:buildOutputs()});   // synchronous first push (rAF stream handles subsequent updates)
+ observePlots(); reportHeight(); }
+
+/* ---- parent <-> iframe messaging + auto-height ---- */
+function postParent(msg){ try{ if(window.parent&&window.parent!==window) window.parent.postMessage(msg,'*'); }catch(_){} }
+window.addEventListener('message',function(e){ const d=e.data; if(!d)return;
+ if(d.type==='profiler-data'&&d.B){ try{renderB(d.B);}catch(err){console.error('profiler render error',err);} }
+ else if(d.type==='set-preset'){ selectPreset(d.grade||''); }
+ else if(d.type==='reset'){ selectPreset(''); }
+ else if(d.type==='open-solver'){ toggleSeek(); }
+ else if(d.type==='request-outputs'){ if(M)postParent({type:'outputs',cards:buildOutputs()}); }
+});
+// report body height so the parent sizes the iframe to content (no inner scrollbar); the >1px guard
+// and a stable iframe width keep the ResizeObserver from looping.
+let lastH=0;
+function reportHeight(){ if(!(window.parent&&window.parent!==window))return; const h=Math.ceil(document.body.getBoundingClientRect().height); if(Math.abs(h-lastH)>1){ lastH=h; postParent({type:'profiler-height',h:h}); } }
+if(window.ResizeObserver){ new ResizeObserver(function(){ reportHeight(); }).observe(document.body); }
+window.addEventListener('load',reportHeight);
+window.addEventListener('resize',reportHeight);
 document.getElementById('foot').textContent='Waiting for a dataset…';
 if(window.B&&window.B.models) renderB(window.B);
-try{ if(window.parent&&window.parent!==window) window.parent.postMessage({type:'profiler-ready'},'*'); }catch(_){}
+postParent({type:'profiler-ready'});
 
 </script>
 </body>
